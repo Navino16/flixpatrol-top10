@@ -9,7 +9,7 @@ For anything user-facing — configuration, supported platforms, scheduling, tro
 
 ## Local setup
 
-Node **24** is what CI runs and what the release binaries target (`pkg.targets` in
+Node **24** (`.nvmrc`) is what CI runs and what the release binaries target (`pkg.targets` in
 `package.json`).
 
 ```bash
@@ -72,10 +72,10 @@ of the mechanical work.
 There are two TypeScript projects, and both are gates:
 
 - `tsconfig.json` describes the **shipped build** — `rootDir: "src"`, emit to `build/`. It is what
-  `npm run build` and the `Build` CI job compile, and it excludes `tests`.
+  `npm run build` and the `ci / Build` job compile, and it excludes `tests`.
 - `tsconfig.test.json` extends it and covers what the build has no business compiling: `tests/`,
   `types/` and the vitest configs, with `noEmit`. `npm run typecheck` runs it, and so does the
-  `Lint` CI job.
+  `ci / Build` job, right after the build.
 
 Run `npm run typecheck` before opening a pull request. Test files are where mocks cast freely and
 reach into private shapes, so a test that has drifted from the signature it is meant to protect
@@ -190,7 +190,7 @@ suffix, and deletes them in an `afterAll` that runs even when a test failed.
 
 - **Floppy runs automatically in CI**, as the `E2E - Floppy` job of
   `.github/workflows/ci.yml`, on every pull request to `main`/`develop` — the same trigger as
-  `lint`, `build` and `test`. It stands up its own throwaway containers (Redis + the upstream
+  `ci / Lint`, `ci / Build` and `ci / Test`. It stands up its own throwaway containers (Redis + the upstream
   Floppy image) and mints its API token inside them, so it needs **no repository secret**. That
   makes it safe even for pull requests from forks, and it is a first-class gate rather than an
   opt-in extra.
@@ -213,9 +213,9 @@ suffix, and deletes them in an `afterAll` that runs even when a test failed.
 
 Branch off `develop` and open the pull request against `develop`.
 
-Fill in [the pull request template](.github/PULL_REQUEST_TEMPLATE.md) — description, type of
-change, the checklist (local testing, tests added or updated, coverage maintained,
-`npm run lint`, `npm run typecheck` and `npm test` passing) and any related issues.
+Fill in the pull request template — description, type of change, the checklist and any related
+issues. Before opening it, `npm run lint`, `npm run typecheck` and `npm test` must pass and coverage
+must stay above the gate.
 
 Add the labels that apply:
 
@@ -226,6 +226,8 @@ Add the labels that apply:
 | `breaking change`  | Changes requiring user action               |
 | `documentation`    | Documentation updates                       |
 | `dependencies`     | Dependency updates                          |
+| `security`         | Security fixes                              |
+| `infra`            | CI, build and repository infrastructure     |
 
 ## License
 

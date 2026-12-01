@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+@.github/repo-kit.md
+
 ## Build and Development Commands
 
 ```bash
@@ -26,8 +28,8 @@ emit settings describe the shipped build only. `npm run typecheck` runs the sepa
 `tsconfig.test.json`, which covers `src/`, `tests/`, `types/` and the vitest configs with
 `noEmit`. It overrides `target`/`module`/`moduleResolution` to match how vitest actually loads
 test files (ESM, Vite resolution) — under the base `commonjs`/`es2016`, every top-level `await` in
-a test raises a TS1378 that is a pure false positive. The **`Lint` CI job** runs it; the `Build`
-job type-checks `src/` only, through the real `tsc` emit. Do not "simplify" this by dropping
+a test raises a TS1378 that is a pure false positive. The kit's **`ci / Build`** job runs it right
+after the real `tsc` emit, which type-checks `src/` only. Do not "simplify" this by dropping
 `tests` from the base `exclude`: that reintroduces TS6059 on every test file.
 
 Test helpers live in `tests/helpers/` and are not test files — `mockProcessExit()` is there
@@ -70,7 +72,7 @@ destroy each other's data.
 **Triggering, and why it is asymmetric:**
 
 - **Floppy is a first-class CI gate**: the `e2e-floppy` job of `.github/workflows/ci.yml`, sharing
-  the `lint`/`build`/`test` trigger verbatim (every pull request to `main`/`develop`, no `paths`
+  the trigger of the kit's `ci` call verbatim (every pull request to `main`/`develop`, no `paths`
   filter). It stands up its own throwaway containers (Redis + `ghcr.io/dannyvfilms/floppy:latest`,
   ~90s cold start, **polled** on `/api/v1/health` — never a fixed `sleep`) and mints its API token
   with `docker exec`, masked with `::add-mask::`. It needs **no repository secret**, which is what
@@ -79,6 +81,24 @@ destroy each other's data.
   controls which credentials are used run by run. It belongs to **no workflow** and depends on
   **no repository secret**. Do not add it to CI, and do not add a scheduled job that can only
   ever skip.
+
+### CI
+
+CI, Renovate, labels, the ruleset and the issue/PR templates come from the
+[Navino16/.github](https://github.com/Navino16/.github) kit (see `.github/repo-kit.md`).
+
+- `.github/workflows/ci.yml` calls the kit's CI (`ci / Lint`, `ci / Build` with the type-check,
+  `ci / Test` with Codecov) and keeps two jobs of its own: **`Package`** (`npm run package` and a
+  smoke run of the linux binary, which the kit's Build does not do) and **`E2E - Floppy`**. The
+  kit's `e2e` input runs Playwright, which this project has no use for. The ruleset requires both
+  jobs (`apply-ruleset.sh --check Package --check "E2E - Floppy"`).
+- `.github/workflows/build.yml` is **not** the kit's template: the Docker image embeds the binaries
+  built by its `Build Binaries` job, the image is also published under the legacy
+  `flixpatrol-top10-on-trakt` name, and the binaries are attached to the GitHub release — three
+  things the kit's `build.yml` does not do. Its CI step is still the kit's.
+- `flixpatrol-drift.yml` (weekly FlixPatrol canary) is the project's own; `scheduled.yml`,
+  `close-issues.yml` and `labels.yml` are the kit's templates.
+- The Node version lives in `.nvmrc`, which every workflow reads.
 
 ### Environment Variables
 
@@ -515,11 +535,8 @@ Package creates binaries for:
 
 ### Pull Requests
 
-**Always use the PR template** located at `.github/PULL_REQUEST_TEMPLATE.md` when creating pull requests. The template includes:
-- Description section
-- Type of change checkboxes
-- Checklist for testing and quality
-- Related issues section
+The issue forms and the pull request template are the kit's defaults (`Navino16/.github`); the
+repository has none of its own.
 
 **Always add appropriate labels** to pull requests. The release changelog is built from the
 labels of MERGED pull requests only: an unlabelled PR, or one closed unmerged (as
@@ -529,5 +546,7 @@ labels of MERGED pull requests only: an unlabelled PR, or one closed unmerged (a
 - `breaking change` - Breaking changes requiring user action
 - `documentation` - Documentation updates
 - `dependencies` - Dependency updates
+- `security` - Security fixes
+- `infra` - CI, build and repository infrastructure
 
 Use `gh pr edit <number> --add-label "label1,label2"` to add labels.
