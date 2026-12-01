@@ -2,7 +2,10 @@ name: Build Docker Image
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: navino16/flixpatrol-top10-on-trakt
+  IMAGE_NAME: navino16/flixpatrol-top10
+  # Kept published so users still pulling the pre-4.0.0 image keep receiving updates.
+  # GHCR has no redirect, so dropping it would freeze them without any error.
+  LEGACY_IMAGE_NAME: navino16/flixpatrol-top10-on-trakt
 
 on:
   workflow_dispatch:
@@ -13,9 +16,6 @@ on:
       - '*'
     paths-ignore:
       - '**.md'
-      - '.github/**'
-      - 'tests/**'
-      - 'scripts/**'
 
 concurrency:
   group: build-${{ github.ref }}
@@ -24,52 +24,16 @@ concurrency:
 permissions: {}
 
 jobs:
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
+  ci:
+    uses: Navino16/.github/.github/workflows/ci.yml@1.3.1
     permissions:
       contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run ESLint
-        run: npm run lint
-
-  test:
-    name: Test
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run tests
-        run: npm test
+    secrets: inherit
 
   build:
     name: Build Binaries
     runs-on: ubuntu-latest
-    needs: [lint, test]
+    needs: [ci]
     permissions:
       contents: read
     steps:
@@ -79,14 +43,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Build project
-        run: npm run build
 
       - name: Package binaries
         run: npm run package
@@ -105,7 +66,7 @@ jobs:
   docker:
     name: Build (${{ matrix.platform }})
     runs-on: ${{ matrix.runner }}
-    needs: [lint, test, build]
+    needs: [build]
     permissions:
       contents: read
       packages: write
@@ -135,7 +96,9 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          images: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+            ${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v4
@@ -153,7 +116,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.suffix }}
           cache-to: type=gha,mode=max,scope=${{ matrix.suffix }}
-          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,"name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}",push-by-digest=true,name-canonical=true,push=true
 
       - name: Export digest
         run: |
@@ -190,7 +153,9 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          images: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+            ${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}
           flavor: |
             latest=auto
           tags: |
@@ -207,15 +172,34 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Create manifest list and push
+      # metadata-action tags every image with the same tag set, so each manifest
+      # list is created separately, filtering $DOCKER_METADATA_OUTPUT_JSON down to
+      # the tags whose prefix matches that image.
+      - name: Create manifest list and push (flixpatrol-top10)
         working-directory: /tmp/digests
         run: |
-          docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
-            $(printf '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@sha256:%s ' *)
+          docker buildx imagetools create $(
+            jq -cr --arg prefix "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:" \
+              '.tags | map(select(startswith($prefix))) | map("-t " + .) | join(" ")' \
+              <<< "$DOCKER_METADATA_OUTPUT_JSON"
+          ) $(printf '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@sha256:%s ' *)
 
-      - name: Inspect image
+      - name: Create manifest list and push (flixpatrol-top10-on-trakt)
+        working-directory: /tmp/digests
+        run: |
+          docker buildx imagetools create $(
+            jq -cr --arg prefix "${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}:" \
+              '.tags | map(select(startswith($prefix))) | map("-t " + .) | join(" ")' \
+              <<< "$DOCKER_METADATA_OUTPUT_JSON"
+          ) $(printf '${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}@sha256:%s ' *)
+
+      - name: Inspect image (flixpatrol-top10)
         run: |
           docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}
+
+      - name: Inspect image (flixpatrol-top10-on-trakt)
+        run: |
+          docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}:${{ steps.meta.outputs.version }}
 
   release:
     name: Create Release
@@ -223,6 +207,7 @@ jobs:
     needs: [merge, build]
     permissions:
       contents: write
+      pull-requests: read
     if: startsWith(github.ref, 'refs/tags/')
     outputs:
       changelog: ${{ steps.changelog.outputs.changelog }}
@@ -258,6 +243,14 @@ jobs:
                   "labels": ["bug"]
                 },
                 {
+                  "title": "## 🔒 Security",
+                  "labels": ["security"]
+                },
+                {
+                  "title": "## 🏗️ Infrastructure",
+                  "labels": ["infra"]
+                },
+                {
                   "title": "## 📚 Documentation",
                   "labels": ["documentation"]
                 },
@@ -288,18 +281,28 @@ jobs:
     name: Discord Release Notification
     runs-on: ubuntu-latest
     needs: [release]
+    permissions: {}
     steps:
       - name: Send Discord notification
         env:
           WEBHOOK_URL: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          ROLE_ID: ${{ vars.DISCORD_RELEASE_ROLE_ID }}
           TAG: ${{ github.ref_name }}
           CHANGELOG: ${{ needs.release.outputs.changelog }}
+          URL: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
         run: |
-          BODY=$(echo "$CHANGELOG" | head -c 1800)
-          PAYLOAD=$(jq -n \
-            --arg content "<@&${{ vars.DISCORD_RELEASE_ROLE_ID }}>" \
-            --arg title "FlixPatrol Top10 on Trakt ${TAG}" \
-            --arg url "https://github.com/${{ github.repository }}/releases/tag/${TAG}" \
-            --arg description "$BODY" \
-            '{content: $content, embeds: [{title: $title, url: $url, description: $description, color: 6500081}]}')
-          curl -H "Content-Type: application/json" -d "$PAYLOAD" "$WEBHOOK_URL"
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "No DISCORD_RELEASES_WEBHOOK secret, skipping the notification"
+            exit 0
+          fi
+          content=""
+          if [ -n "$ROLE_ID" ]; then
+            content="<@&$ROLE_ID>"
+          fi
+          payload="$(jq -n \
+            --arg content "$content" \
+            --arg title "FlixPatrol Top10 $TAG" \
+            --arg url "$URL" \
+            --arg description "$(head -c 1800 <<< "$CHANGELOG")" \
+            '{content: $content, embeds: [{title: $title, url: $url, description: $description, color: 6500081}]}')"
+          curl -fsS -H "Content-Type: application/json" -d "$payload" "$WEBHOOK_URL"

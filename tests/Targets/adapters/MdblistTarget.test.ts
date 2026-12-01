@@ -5,7 +5,7 @@ import { MdblistTarget } from '../../../src/Targets/adapters/MdblistTarget';
 import { MdblistError } from '../../../src/Utils/Errors';
 import { logger } from '../../../src/Utils';
 
-const options = { apiKey: 'key' };
+const options = { apiKey: 'key', id: 'main' };
 const cacheOptions = { enabled: false, savePath: './config/.cache', ttl: 1 };
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => ({
@@ -111,13 +111,13 @@ describe('MdblistTarget', () => {
     expect(JSON.parse(fetchMock.mock.calls[1][1].body as string)).toEqual({ name: 'my-list', private: true });
   });
 
-  it.each(['link', 'friends', 'public'] as const)('creates a public list for %s', async (privacy) => {
+  it('creates a public list when privacy is public', async () => {
     fetchMock
       .mockResolvedValueOnce(json([]))
       .mockResolvedValueOnce(json({ id: 42, slug: 'my-list' }, 201))
       .mockResolvedValueOnce(json({ movies: [], shows: [] }))
       .mockResolvedValueOnce(json({ added: { movies: 1, shows: 0 } }));
-    await target.pushToList({ movie: ['27205'] }, 'my-list', privacy);
+    await target.pushToList({ movie: ['27205'] }, 'my-list', 'public');
     expect(JSON.parse(fetchMock.mock.calls[1][1].body as string)).toEqual({ name: 'my-list', private: false });
   });
 
@@ -165,7 +165,7 @@ describe('MdblistTarget', () => {
   });
 
   it('writes nothing in dry-run mode', async () => {
-    const dry = new MdblistTarget({ apiKey: 'key' }, cacheOptions, true);
+    const dry = new MdblistTarget({ apiKey: 'key', id: 'main' }, cacheOptions, true);
     fetchMock.mockResolvedValue(json([{ id: 42, name: 'my-list' }]));
     await dry.pushToList({ movie: ['27205'] }, 'my-list', 'public');
     const writes = fetchMock.mock.calls.filter((c) => c[1]?.method === 'POST');

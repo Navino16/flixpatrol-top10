@@ -1,3 +1,7 @@
+import type { ListPrivacy } from '../types';
+
+export type { ListPrivacy };
+
 /** The only two media kinds this project synchronises. */
 export type MediaKind = 'movie' | 'show';
 
@@ -7,10 +11,7 @@ export type MediaKind = 'movie' | 'show';
  */
 export const MEDIA_KINDS: readonly MediaKind[] = ['movie', 'show'];
 
-/** Privacy vocabulary of the configuration, inherited from Trakt. */
-export type ListPrivacy = 'private' | 'link' | 'friends' | 'public';
-
-export type TargetBackend = 'trakt' | 'floppy' | 'mdblist';
+export type TargetBackend = 'floppy' | 'mdblist';
 
 /**
  * A media as FlixPatrol describes it, before any resolution towards a backend.
@@ -34,9 +35,12 @@ export interface MediaItem {
 export type ListContent = Partial<Record<MediaKind, string[]>>;
 
 export interface ListTarget {
+  /** Identifies this target in logs, notifications and its resolution cache namespace. */
+  readonly id: string;
+
   readonly backend: TargetBackend;
 
-  /** True when the first setup requires a human interaction (Trakt device flow). */
+  /** True when the first setup requires a human interaction (e.g. an OAuth device flow). */
   readonly requiresInteractiveAuth: boolean;
 
   /** True when the credentials at hand allow working without any interaction. */
