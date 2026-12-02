@@ -1,0 +1,58 @@
+name: Temporary image check
+
+on:
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Image (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          tags: flixpatrol-top10:check
+
+      - name: Inspect
+        run: docker image inspect flixpatrol-top10:check --format 'arch={{.Architecture}} user={{.Config.User}} volumes={{json .Config.Volumes}} entrypoint={{json .Config.Entrypoint}} labels={{json .Config.Labels}}'
+
+      - name: First run writes the default config
+        run: |
+          mkdir -p "$RUNNER_TEMP/first" && chmod 777 "$RUNNER_TEMP/first"
+          docker run --rm -v "$RUNNER_TEMP/first:/app/config" flixpatrol-top10:check
+          ls -la "$RUNNER_TEMP/first"
+
+      - name: Dry run loads impit's native binding as the non-root user
+        run: |
+          mkdir -p "$RUNNER_TEMP/dry" && chmod 777 "$RUNNER_TEMP/dry"
+          cat > "$RUNNER_TEMP/dry/default.json" <<'EOF'
+          {
+            "FlixPatrolTop10": [{ "platform": "netflix", "location": "world", "fallback": false, "privacy": "private", "limit": 2, "type": "movies" }],
+            "FlixPatrolPopular": [],
+            "FlixPatrolMostWatched": [],
+            "Targets": [{ "id": "smoke", "type": "mdblist", "apiKey": "smoke-test-not-a-real-key" }],
+            "Cache": { "enabled": false, "savePath": "./config/.cache", "ttl": 604800 }
+          }
+          EOF
+          docker run --rm -e DRY_RUN=true -e LIST_NAME_PREFIX="[TEST]" \
+            -v "$RUNNER_TEMP/dry:/app/config" flixpatrol-top10:check || true
+          docker run --rm --entrypoint sh flixpatrol-top10:check -c \
+            'id; echo "HOME=$HOME"; cd /tmp && /app/flixpatrol-top10 >/dev/null 2>&1; find "$HOME" -name "*.node"'
