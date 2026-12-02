@@ -50,10 +50,7 @@
   },
   "pkg": {
     "assets": [
-      "build/tmp/*.css",
-      "build/tmp/*.node",
-      "build/tmp/data/*.json",
-      "build/tmp/node_modules/mdn-data/**/*.json"
+      "build/tmp/*.node"
     ],
     "targets": [
       "node24-linux-x64",
