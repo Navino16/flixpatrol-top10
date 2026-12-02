@@ -1,21 +1,12 @@
 name: Build Docker Image
 
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: navino16/flixpatrol-top10
-  # Kept published so users still pulling the pre-4.0.0 image keep receiving updates.
-  # GHCR has no redirect, so dropping it would freeze them without any error.
-  LEGACY_IMAGE_NAME: navino16/flixpatrol-top10-on-trakt
-
 on:
   workflow_dispatch:
   push:
-    branches:
-      - 'develop'
-    tags:
-      - '*'
+    branches: [develop]
+    tags: ["*"]
     paths-ignore:
-      - '**.md'
+      - "**.md"
 
 concurrency:
   group: build-${{ github.ref }}
@@ -31,11 +22,25 @@ jobs:
     secrets: inherit
 
   build:
-    name: Build Binaries
-    runs-on: ubuntu-latest
     needs: [ci]
+    uses: Navino16/.github/.github/workflows/build.yml@1.3.1
     permissions:
-      contents: read
+      contents: write
+      packages: write
+      pull-requests: read
+    with:
+      release-title: FlixPatrol Top10
+      discord-role-id: ${{ vars.DISCORD_RELEASE_ROLE_ID }}
+    secrets: inherit
+
+  # The kit's release carries no file: attach the single-file binaries to it.
+  binaries:
+    name: Release Binaries
+    runs-on: ubuntu-latest
+    needs: [build]
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -54,255 +59,16 @@ jobs:
 
       - name: Smoke test binary
         run: |
-          cd $(mktemp -d)
+          cd "$(mktemp -d)"
           "$GITHUB_WORKSPACE/bin/flixpatrol-top10-linux-amd64"
 
-      - name: Upload binaries artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: binaries
-          path: bin/
-
-  docker:
-    name: Build (${{ matrix.platform }})
-    runs-on: ${{ matrix.runner }}
-    needs: [build]
-    permissions:
-      contents: read
-      packages: write
-    strategy:
-      matrix:
-        include:
-          - platform: linux/amd64
-            suffix: amd64
-            runner: ubuntu-latest
-          - platform: linux/arm64
-            suffix: arm64
-            runner: ubuntu-24.04-arm
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Download binaries
-        uses: actions/download-artifact@v8
-        with:
-          name: binaries
-          path: bin/
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Docker meta
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-            ${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@v4
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Docker build and push
-        id: build
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          platforms: ${{ matrix.platform }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.suffix }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.suffix }}
-          outputs: type=image,"name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}",push-by-digest=true,name-canonical=true,push=true
-
-      - name: Export digest
-        run: |
-          mkdir -p /tmp/digests
-          digest="${{ steps.build.outputs.digest }}"
-          touch "/tmp/digests/${digest#sha256:}"
-
-      - name: Upload digest
-        uses: actions/upload-artifact@v7
-        with:
-          name: digests-${{ matrix.suffix }}
-          path: /tmp/digests/*
-          if-no-files-found: error
-          retention-days: 1
-
-  merge:
-    name: Merge Manifests
-    runs-on: ubuntu-latest
-    needs: [docker]
-    permissions:
-      packages: write
-    steps:
-      - name: Download digests
-        uses: actions/download-artifact@v8
-        with:
-          path: /tmp/digests
-          pattern: digests-*
-          merge-multiple: true
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Docker meta
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-            ${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}
-          flavor: |
-            latest=auto
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=ref,event=branch
-            type=ref,event=pr
-            type=sha,prefix=sha-
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@v4
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      # metadata-action tags every image with the same tag set, so each manifest
-      # list is created separately, filtering $DOCKER_METADATA_OUTPUT_JSON down to
-      # the tags whose prefix matches that image.
-      - name: Create manifest list and push (flixpatrol-top10)
-        working-directory: /tmp/digests
-        run: |
-          docker buildx imagetools create $(
-            jq -cr --arg prefix "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:" \
-              '.tags | map(select(startswith($prefix))) | map("-t " + .) | join(" ")' \
-              <<< "$DOCKER_METADATA_OUTPUT_JSON"
-          ) $(printf '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@sha256:%s ' *)
-
-      - name: Create manifest list and push (flixpatrol-top10-on-trakt)
-        working-directory: /tmp/digests
-        run: |
-          docker buildx imagetools create $(
-            jq -cr --arg prefix "${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}:" \
-              '.tags | map(select(startswith($prefix))) | map("-t " + .) | join(" ")' \
-              <<< "$DOCKER_METADATA_OUTPUT_JSON"
-          ) $(printf '${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}@sha256:%s ' *)
-
-      - name: Inspect image (flixpatrol-top10)
-        run: |
-          docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}
-
-      - name: Inspect image (flixpatrol-top10-on-trakt)
-        run: |
-          docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}:${{ steps.meta.outputs.version }}
-
-  release:
-    name: Create Release
-    runs-on: ubuntu-latest
-    needs: [merge, build]
-    permissions:
-      contents: write
-      pull-requests: read
-    if: startsWith(github.ref, 'refs/tags/')
-    outputs:
-      changelog: ${{ steps.changelog.outputs.changelog }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Download binaries
-        uses: actions/download-artifact@v8
-        with:
-          name: binaries
-          path: bin/
-
-      - name: Build Changelog
-        id: changelog
-        uses: mikepenz/release-changelog-builder-action@v6
-        with:
-          configurationJson: |
-            {
-              "categories": [
-                {
-                  "title": "## ⚠️ Breaking Changes",
-                  "labels": ["breaking change"]
-                },
-                {
-                  "title": "## 🚀 Features",
-                  "labels": ["enhancement"]
-                },
-                {
-                  "title": "## 🐛 Bug Fixes",
-                  "labels": ["bug"]
-                },
-                {
-                  "title": "## 🔒 Security",
-                  "labels": ["security"]
-                },
-                {
-                  "title": "## 🏗️ Infrastructure",
-                  "labels": ["infra"]
-                },
-                {
-                  "title": "## 📚 Documentation",
-                  "labels": ["documentation"]
-                },
-                {
-                  "title": "## 📦 Dependencies",
-                  "labels": ["dependencies"]
-                }
-              ],
-              "base_branches": ["develop"],
-              "template": "#{{CHANGELOG}}\n\n**Full Changelog**: #{{RELEASE_DIFF}}"
-            }
+      - name: Attach binaries to the release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Create Release
-        uses: softprops/action-gh-release@v3
-        with:
-          body: ${{ steps.changelog.outputs.changelog }}
-          files: |
-            bin/flixpatrol-top10-linux-arm64
-            bin/flixpatrol-top10-linux-amd64
-            bin/flixpatrol-top10-macos-x64
-            bin/flixpatrol-top10-win-x64.exe
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  notify-discord:
-    name: Discord Release Notification
-    runs-on: ubuntu-latest
-    needs: [release]
-    permissions: {}
-    steps:
-      - name: Send Discord notification
-        env:
-          WEBHOOK_URL: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
-          ROLE_ID: ${{ vars.DISCORD_RELEASE_ROLE_ID }}
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          CHANGELOG: ${{ needs.release.outputs.changelog }}
-          URL: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
         run: |
-          if [ -z "$WEBHOOK_URL" ]; then
-            echo "No DISCORD_RELEASES_WEBHOOK secret, skipping the notification"
-            exit 0
-          fi
-          content=""
-          if [ -n "$ROLE_ID" ]; then
-            content="<@&$ROLE_ID>"
-          fi
-          payload="$(jq -n \
-            --arg content "$content" \
-            --arg title "FlixPatrol Top10 $TAG" \
-            --arg url "$URL" \
-            --arg description "$(head -c 1800 <<< "$CHANGELOG")" \
-            '{content: $content, embeds: [{title: $title, url: $url, description: $description, color: 6500081}]}')"
-          curl -fsS -H "Content-Type: application/json" -d "$payload" "$WEBHOOK_URL"
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            bin/flixpatrol-top10-linux-amd64 \
+            bin/flixpatrol-top10-linux-arm64 \
+            bin/flixpatrol-top10-macos-x64 \
+            bin/flixpatrol-top10-win-x64.exe

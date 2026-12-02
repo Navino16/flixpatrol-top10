@@ -1,3 +1,17 @@
+# pkg cross-compiles every target from one host, so the build stage always runs on the
+# builder's own platform and only the runtime stage follows the requested one.
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS build
+
+WORKDIR /src
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY tsconfig.json ./
+COPY scripts ./scripts
+COPY src ./src
+RUN npm run package
+
 FROM debian:bookworm-slim
 
 LABEL org.opencontainers.image.source="https://github.com/Navino16/flixpatrol-top10"
@@ -14,11 +28,8 @@ RUN groupadd -g 1000 flixpatrol && \
     mkdir -p /app/config && \
     chown -R flixpatrol:flixpatrol /app /home/flixpatrol
 
-# Copy binary based on architecture
 ARG TARGETARCH
-COPY ./bin/flixpatrol-top10-linux-${TARGETARCH} /app/flixpatrol-top10
-
-RUN chmod +x /app/flixpatrol-top10
+COPY --from=build --chmod=755 /src/bin/flixpatrol-top10-linux-${TARGETARCH} /app/flixpatrol-top10
 
 USER flixpatrol
 

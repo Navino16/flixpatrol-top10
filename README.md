@@ -81,11 +81,11 @@ docker run --rm -v "/path/to/config:/app/config" ghcr.io/navino16/flixpatrol-top
 
 > **Note**
 > The image was renamed to `ghcr.io/navino16/flixpatrol-top10` in 4.0.0. The old
-> `flixpatrol-top10-on-trakt` image is still published for now, but will stop receiving
-> updates — point your compose file at the new name.
+> `flixpatrol-top10-on-trakt` image stopped receiving updates after 4.0.0: pulling it raises no
+> error, it just stays on 4.0.0 forever — point your compose file at the new name.
 >
 > Migrating a Trakt setup takes time; pin `ghcr.io/navino16/flixpatrol-top10-on-trakt:3.1.1` to
-> stay on 3.x meanwhile, since the legacy image's `:latest` tag now moves to 4.0.0.
+> stay on 3.x meanwhile.
 
 ### Linux / macOS
 
