@@ -94,9 +94,11 @@ CI, Renovate, labels, the ruleset and the issue/PR templates come from the
   jobs (`apply-ruleset.sh --check Package --check "E2E - Floppy"`).
 - `.github/workflows/build.yml` is the kit's template (`ci` then the kit's `build`: one image per
   architecture on native runners, manifest, release, Discord) plus one job of its own,
-  **`Release Binaries`**: on tags only, it runs `npm run package` and attaches the four binaries to
-  the release the kit just created (`gh release upload`, `contents: write` only). The kit's release
-  carries no file. The image is published as `ghcr.io/navino16/flixpatrol-top10` only: the legacy
+  **`Release Binaries`**: on tags only, it runs `npm run package` and uploads the four binaries as
+  the `binaries` artifact, which the kit's `release-artifact` input attaches to the release before
+  the Discord notification. The kit call therefore needs `binaries` and carries
+  `if: ${{ !failure() && !cancelled() }}`, since `binaries` is skipped on `develop`. The image is
+  published as `ghcr.io/navino16/flixpatrol-top10` only: the legacy
   `flixpatrol-top10-on-trakt` name stopped at 4.0.0, and GHCR has no redirect, so its users get no
   error, just no update.
 - The `Dockerfile` builds the binary itself: a `build` stage runs `npm run package` on the
