@@ -1,6 +1,6 @@
 # pkg cross-compiles every target from one host, so the build stage always runs on the
 # builder's own platform and only the runtime stage follows the requested one.
-FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS build
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim AS build
 
 WORKDIR /src
 
