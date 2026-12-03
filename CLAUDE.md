@@ -10,13 +10,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm install          # Install dependencies
 npm run build        # Build TypeScript to build/
 npm run start        # Build and run
-npm run start:dev    # Development mode with nodemon hot reload
+npm run start:dev    # Development mode with tsx watch (hot reload)
 npm test             # Run the unit/integration suite once (vitest)
 npm run test:watch   # Run tests in watch mode
 npm run test:coverage # Run tests with coverage (reports in .reports/coverage)
 npm run test:e2e     # Opt-in end-to-end suites against real services (see Testing below)
-npm run lint         # Run ESLint
-npm run lint-and-fix # Run ESLint with auto-fix
+npm run lint         # Biome: lint + format check (biome check .)
+npm run lint-and-fix # Biome: apply safe fixes and formatting
 npm run typecheck    # Type-check src/ AND tests/ (see Testing below)
 npm run package      # Create cross-platform binaries in bin/
 ```
@@ -525,11 +525,16 @@ Package creates binaries for:
 - `node24-macos-x64`
 - `node24-win-x64`
 
-### ESLint Rules
+### Lint and format (Biome)
 
-- Max line length: 120 chars (ignores strings and template literals)
-- TypeScript strict mode enabled
-- Ignores: `node_modules/`, `build/`
+- Biome (`biome.json`, version pinned exactly since formatting can shift between patches) is the
+  single tool for lint and formatting: recommended rules, 2 spaces, 120 columns, single quotes,
+  trailing commas. `npm run lint` fails on a formatting drift as well as on a lint error
+- It covers `src/`, `tests/` and the root `*.ts` configs only: Markdown, YAML and JSON are left
+  as written. `noStaticOnlyClass` is off because `Utils` and `GetAndValidateConfigs` are static
+  classes used as namespaces; `organizeImports` is off to keep import order as authored
+- TypeScript strict mode enabled; TypeScript 7 (`tsc` native). Dev runs go through `tsx`, the
+  kit's standard: ts-node needs the compiler's JS API, which TypeScript 7 no longer ships
 
 ## Contributing
 
