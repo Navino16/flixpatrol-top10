@@ -520,10 +520,10 @@ Credentials never reach the logs: adapter errors name the request path, never th
 ### Build Targets
 
 Package creates binaries for:
-- `node24-linux-x64`
-- `node24-linux-arm64`
-- `node24-macos-x64`
-- `node24-win-x64`
+- `node26-linux-x64`
+- `node26-linux-arm64`
+- `node26-macos-x64`
+- `node26-win-x64`
 
 ### Lint and format (Biome)
 
