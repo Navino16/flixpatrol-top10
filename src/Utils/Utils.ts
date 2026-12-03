@@ -1,5 +1,5 @@
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 import { logger } from './Logger';
 import { MDBLIST_TEMPLATE_API_KEY } from '../types';
 
@@ -8,12 +8,18 @@ import { MDBLIST_TEMPLATE_API_KEY } from '../types';
  * `resolution-<backend>-<id>` per target, so two targets of one backend never collide.
  */
 const ORPHANED_CACHE_DIRECTORIES = [
-  'movies', 'tv-shows', 'resolution-trakt', 'resolution-floppy', 'resolution-mdblist',
+  'movies',
+  'tv-shows',
+  'resolution-trakt',
+  'resolution-floppy',
+  'resolution-mdblist',
 ] as const;
 
 export class Utils {
   public static sleep(time: number) {
-    return new Promise((resolve) => { setTimeout(resolve, time); });
+    return new Promise((resolve) => {
+      setTimeout(resolve, time);
+    });
   }
 
   /**
@@ -21,16 +27,18 @@ export class Utils {
    * here: the app does not remove user files, and the cache is often a user-managed volume.
    */
   public static warnAboutOrphanedCaches(savePath: string): void {
-    const orphaned = ORPHANED_CACHE_DIRECTORIES
-      .map((directory) => path.join(savePath, directory))
-      .filter((directory) => fs.existsSync(directory));
+    const orphaned = ORPHANED_CACHE_DIRECTORIES.map((directory) => path.join(savePath, directory)).filter((directory) =>
+      fs.existsSync(directory),
+    );
     if (orphaned.length === 0) return;
 
     const plural = orphaned.length > 1;
-    logger.warn(`Leftover cache director${plural ? 'ies' : 'y'} from a previous version found: `
-      + `${orphaned.join(', ')}. The cache now lives in \`details\` and one `
-      + `\`resolution-<backend>-<id>\` directory per target, so ${plural ? 'they are' : 'it is'} no `
-      + 'longer read and can safely be deleted.');
+    logger.warn(
+      `Leftover cache director${plural ? 'ies' : 'y'} from a previous version found: ` +
+        `${orphaned.join(', ')}. The cache now lives in \`details\` and one ` +
+        `\`resolution-<backend>-<id>\` directory per target, so ${plural ? 'they are' : 'it is'} no ` +
+        'longer read and can safely be deleted.',
+    );
   }
 
   public static getListName(
@@ -48,7 +56,7 @@ export class Utils {
 
   public static ensureConfigExist() {
     if (!fs.existsSync('./config/default.json')) {
-      logger.warn('Default configuration file doesn\'t exist, creating it and exit. Please edit the config file');
+      logger.warn("Default configuration file doesn't exist, creating it and exit. Please edit the config file");
       if (!fs.existsSync('./config')) {
         fs.mkdirSync('./config');
       }
@@ -94,7 +102,7 @@ export class Utils {
             privacy: 'private',
             limit: 100,
             type: 'both',
-          }
+          },
         ],
         FlixPatrolMostWatched: [
           {
@@ -160,7 +168,7 @@ export class Utils {
         },
       };
 
-      fs.writeFileSync('./config/default.json', JSON.stringify(defaultConfig, null, 2) + '\n');
+      fs.writeFileSync('./config/default.json', `${JSON.stringify(defaultConfig, null, 2)}\n`);
       process.exit(0);
     }
   }

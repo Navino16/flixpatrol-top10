@@ -109,16 +109,17 @@ describe('FlareSolverrClient', () => {
       await client.get('https://flixpatrol.com/a');
       await client.get('https://flixpatrol.com/b');
 
-      const createCalls = fetchMock.mock.calls.filter(
-        (c) => JSON.parse(c[1].body as string).cmd === 'sessions.create',
-      );
+      const createCalls = fetchMock.mock.calls.filter((c) => JSON.parse(c[1].body as string).cmd === 'sessions.create');
       expect(createCalls).toHaveLength(1);
       expect(payloadOf(fetchMock, 2).session).toBe('flixpatrol-top10');
     });
 
     it('forwards a custom maxTimeout from config', async () => {
       const custom = new FlareSolverrClient({
-        enabled: true, url: ENDPOINT, maxTimeout: 90000, disableMedia: false,
+        enabled: true,
+        url: ENDPOINT,
+        maxTimeout: 90000,
+        disableMedia: false,
       });
       fetchMock.mockResolvedValueOnce(jsonResponse(okSession));
       fetchMock.mockResolvedValueOnce(jsonResponse(okSolution('<html></html>')));
@@ -141,7 +142,10 @@ describe('FlareSolverrClient', () => {
 
     it('sends disableMedia: true when the option is enabled', async () => {
       const noMedia = new FlareSolverrClient({
-        enabled: true, url: ENDPOINT, maxTimeout: 60000, disableMedia: true,
+        enabled: true,
+        url: ENDPOINT,
+        maxTimeout: 60000,
+        disableMedia: true,
       });
       fetchMock.mockResolvedValueOnce(jsonResponse(okSession));
       fetchMock.mockResolvedValueOnce(jsonResponse(okSolution('<html></html>')));
@@ -154,7 +158,10 @@ describe('FlareSolverrClient', () => {
 
     it('never sends disableMedia on sessions.create, which does not accept it', async () => {
       const noMedia = new FlareSolverrClient({
-        enabled: true, url: ENDPOINT, maxTimeout: 60000, disableMedia: true,
+        enabled: true,
+        url: ENDPOINT,
+        maxTimeout: 60000,
+        disableMedia: true,
       });
       fetchMock.mockResolvedValueOnce(jsonResponse(okSession));
 
@@ -239,10 +246,12 @@ describe('FlareSolverrClient', () => {
     it('returns null when an ok/200 envelope carries no response body', async () => {
       const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => logger);
       fetchMock.mockResolvedValueOnce(jsonResponse(okSession));
-      fetchMock.mockResolvedValueOnce(jsonResponse({
-        status: 'ok',
-        solution: { url: 'https://flixpatrol.com/a', status: 200 },
-      }));
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({
+          status: 'ok',
+          solution: { url: 'https://flixpatrol.com/a', status: 200 },
+        }),
+      );
       await client.createSession();
 
       const html = await client.get('https://flixpatrol.com/a');
@@ -298,7 +307,8 @@ describe('FlareSolverrClient', () => {
   });
 
   it('rejects construction without a url', () => {
-    expect(() => new FlareSolverrClient({ enabled: true, maxTimeout: 60000, disableMedia: false }))
-      .toThrow(FlareSolverrError);
+    expect(() => new FlareSolverrClient({ enabled: true, maxTimeout: 60000, disableMedia: false })).toThrow(
+      FlareSolverrError,
+    );
   });
 });

@@ -57,7 +57,7 @@ describe('NtfyAdapter', () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 403 }));
     const adapter = new NtfyAdapter(dest);
     await expect(
-      adapter.notify('run_start', { title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z' })
+      adapter.notify('run_start', { title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z' }),
     ).resolves.toBeUndefined();
   });
 
@@ -65,7 +65,7 @@ describe('NtfyAdapter', () => {
     fetchMock.mockRejectedValueOnce(new Error('ENOTFOUND'));
     const adapter = new NtfyAdapter(dest);
     await expect(
-      adapter.notify('run_start', { title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z' })
+      adapter.notify('run_start', { title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z' }),
     ).resolves.toBeUndefined();
   });
 });

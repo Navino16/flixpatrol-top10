@@ -27,8 +27,10 @@ export function pickBestMatch<T>(
   const sameTitle = (candidate: T): boolean => read(candidate).title.trim().toLowerCase() === wantedTitle;
   const sameYear = (candidate: T): boolean => wanted.year !== null && read(candidate).year === wanted.year;
 
-  return candidates.find((candidate) => sameTitle(candidate) && sameYear(candidate))
-    ?? candidates.find(sameTitle)
-    ?? candidates.find(sameYear)
-    ?? null;
+  return (
+    candidates.find((candidate) => sameTitle(candidate) && sameYear(candidate)) ??
+    candidates.find(sameTitle) ??
+    candidates.find(sameYear) ??
+    null
+  );
 }

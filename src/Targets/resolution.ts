@@ -43,9 +43,7 @@ export interface CachedResolution {
  * the gap for the whole TTL.
  */
 export async function resolveThroughCache(resolution: CachedResolution): Promise<string | null> {
-  const {
-    cache, backend, item, kind, search,
-  } = resolution;
+  const { cache, backend, item, kind, search } = resolution;
 
   const cached = await cache.get(item, kind);
   if (cached !== null) return cached;

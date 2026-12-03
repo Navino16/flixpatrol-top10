@@ -22,8 +22,8 @@ import {
 // The site-wide marketing blurb that lives in `div.mb-6` on every detail page. It ends
 // in a hardcoded "2021", which a text-scanning year fallback would stamp onto every
 // single title, so the detail fixtures below deliberately carry it.
-const MARKETING_BLURB_HTML = '<div class="mb-6">FlixPatrol tracks the most popular '
-  + 'TV shows in 2021 across all streaming platforms.</div>';
+const MARKETING_BLURB_HTML =
+  '<div class="mb-6">FlixPatrol tracks the most popular ' + 'TV shows in 2021 across all streaming platforms.</div>';
 
 const detailHeader = (inner: string) => `
   <html>
@@ -439,19 +439,20 @@ describe('isNotFoundPage', () => {
   const page = (title: string, body = '') => `<html><head><title>${title}</title></head><body>${body}</body></html>`;
 
   it('recognises the page FlixPatrol serves for a path that does not exist', () => {
-    expect(isNotFoundPage(page('Page Not Found \u2022 FlixPatrol', '<h1 class="text-h1">Page Not Found</h1>')))
-      .toBe(true);
+    expect(isNotFoundPage(page('Page Not Found \u2022 FlixPatrol', '<h1 class="text-h1">Page Not Found</h1>'))).toBe(
+      true,
+    );
   });
 
   it('leaves a real listing page alone', () => {
     expect(isNotFoundPage(page('Netflix Most Watched Movies in 2025 \u2022 FlixPatrol'))).toBe(false);
-    expect(isNotFoundPage(page('TOP 10 on Netflix in the World on September 16, 2026 \u2022 FlixPatrol')))
-      .toBe(false);
+    expect(isNotFoundPage(page('TOP 10 on Netflix in the World on September 16, 2026 \u2022 FlixPatrol'))).toBe(false);
   });
 
   it('keys off the title, not the body, so a page merely mentioning the phrase is not flagged', () => {
-    expect(isNotFoundPage(page('Netflix Most Watched Movies in 2025 \u2022 FlixPatrol', '<p>Page Not Found</p>')))
-      .toBe(false);
+    expect(isNotFoundPage(page('Netflix Most Watched Movies in 2025 \u2022 FlixPatrol', '<p>Page Not Found</p>'))).toBe(
+      false,
+    );
   });
 
   it('treats markup it cannot read as a normal page, so a detection failure never escalates', () => {
@@ -479,20 +480,21 @@ const weeklyHtml = `
 
 describe('parseWeeklySection', () => {
   it('returns the hrefs of the table following the heading', () => {
-    expect(parseWeeklySection('Netflix TOP 10 Movies (in English)', weeklyHtml))
-      .toEqual(['/title/first-movie/hours/', '/title/second-movie/hours/']);
+    expect(parseWeeklySection('Netflix TOP 10 Movies (in English)', weeklyHtml)).toEqual([
+      '/title/first-movie/hours/',
+      '/title/second-movie/hours/',
+    ]);
   });
 
   it('does not bleed into the next section', () => {
-    expect(parseWeeklySection('Netflix TOP 10 Movies (in Not English)', weeklyHtml))
-      .toEqual(['/title/tercero/hours/']);
+    expect(parseWeeklySection('Netflix TOP 10 Movies (in Not English)', weeklyHtml)).toEqual(['/title/tercero/hours/']);
   });
 
   it('returns [] for an unknown heading', () => {
     expect(parseWeeklySection('Netflix TOP 10 Documentaries', weeklyHtml)).toEqual([]);
   });
 
-  it('does not adopt the next section\'s table when its own heading has none', () => {
+  it("does not adopt the next section's table when its own heading has none", () => {
     const bleedHtml = `
 <h2>Netflix TOP 10 Movies (in Not English)</h2>
 <h2>Amazon Prime TOP 10 Movies (in English)</h2>
@@ -504,8 +506,12 @@ describe('parseWeeklySection', () => {
 describe('hasWeeklySection', () => {
   it('is true for a heading that exists, even with an empty table', () => {
     expect(hasWeeklySection('Netflix TOP 10 Movies (in English)', weeklyHtml)).toBe(true);
-    expect(hasWeeklySection('Netflix TOP 10 Movies (in English)',
-      '<h2>Netflix TOP 10 Movies (in English) Viewing Hours</h2><table></table>')).toBe(true);
+    expect(
+      hasWeeklySection(
+        'Netflix TOP 10 Movies (in English)',
+        '<h2>Netflix TOP 10 Movies (in English) Viewing Hours</h2><table></table>',
+      ),
+    ).toBe(true);
   });
 
   it('is false for an unknown heading', () => {

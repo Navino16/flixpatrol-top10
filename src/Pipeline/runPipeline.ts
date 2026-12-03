@@ -1,17 +1,20 @@
 import { FlixPatrol } from '../Flixpatrol';
-import type {
-  ListContent, ListPrivacy, ListTarget, MediaItem, MediaKind,
-} from '../Targets';
+import type { ListContent, ListPrivacy, ListTarget, MediaItem, MediaKind } from '../Targets';
 import { MEDIA_KINDS } from '../Targets';
 import { FlareSolverrClient } from '../FlareSolverr';
 import { logger, Utils, FlixPatrolPageNotFoundError } from '../Utils';
 import { countOf, formatRunSummary, formatTargetSummary } from '../Notifications';
+import type { NotificationEvent, NotificationPayload, RunSummary, TargetSummary } from '../Notifications';
 import type {
-  NotificationEvent, NotificationPayload, RunSummary, TargetSummary,
-} from '../Notifications';
-import type {
-  CacheOptions, FlareSolverrOptions, FlixPatrolConfigType, FlixPatrolMostWatched, FlixPatrolMostHours,
-  FlixPatrolPopular, FlixPatrolTop10, FlixPatrolType, FlixPatrolWeekly,
+  CacheOptions,
+  FlareSolverrOptions,
+  FlixPatrolConfigType,
+  FlixPatrolMostWatched,
+  FlixPatrolMostHours,
+  FlixPatrolPopular,
+  FlixPatrolTop10,
+  FlixPatrolType,
+  FlixPatrolWeekly,
 } from '../types';
 
 /** One list as FlixPatrol returned it, before any backend resolution. */
@@ -69,9 +72,7 @@ export interface RunPipelineDeps {
  * included — because a leaked session keeps a Chrome resident between daemon runs.
  */
 export async function runPipeline(deps: RunPipelineDeps): Promise<RunSummary> {
-  const flareSolverr = deps.flareSolverrOptions?.enabled
-    ? new FlareSolverrClient(deps.flareSolverrOptions)
-    : undefined;
+  const flareSolverr = deps.flareSolverrOptions?.enabled ? new FlareSolverrClient(deps.flareSolverrOptions) : undefined;
 
   if (flareSolverr) {
     await flareSolverr.createSession();
@@ -128,7 +129,9 @@ async function executeRun(deps: RunPipelineDeps, flareSolverr?: FlareSolverrClie
   const enabledMostHours = deps.flixPatrolMostHours.filter((m) => m.enabled).length;
   const enabledWeekly = deps.flixPatrolWeekly.filter((w) => w.enabled && !isAmazonCountryWeekly(w)).length;
 
-  logger.debug(`Config loaded: ${deps.flixPatrolTop10.length} Top10, ${deps.flixPatrolPopulars.length} Popular, ${enabledMostWatched} MostWatched, ${enabledMostHours} MostHours, ${enabledWeekly} Weekly, cache ${deps.cacheOptions.enabled ? 'enabled' : 'disabled'}`);
+  logger.debug(
+    `Config loaded: ${deps.flixPatrolTop10.length} Top10, ${deps.flixPatrolPopulars.length} Popular, ${enabledMostWatched} MostWatched, ${enabledMostHours} MostHours, ${enabledWeekly} Weekly, cache ${deps.cacheOptions.enabled ? 'enabled' : 'disabled'}`,
+  );
 
   logger.silly(`cacheOptions: ${JSON.stringify(deps.cacheOptions)}`);
   // Only id and backend are logged: every other field of a target config is a
@@ -154,15 +157,15 @@ async function executeRun(deps: RunPipelineDeps, flareSolverr?: FlareSolverrClie
   }));
   const allDropped = (): boolean => active.every((entry) => entry.summary.status !== 'ok');
   // The id only matters once there is more than one target to tell apart.
-  const labelOf = (target: ListTarget): string => (active.length > 1
-    ? `"${target.id}" (${target.backend})`
-    : target.backend);
+  const labelOf = (target: ListTarget): string =>
+    active.length > 1 ? `"${target.id}" (${target.backend})` : target.backend;
 
-  const totalLists = deps.flixPatrolTop10.length
-    + deps.flixPatrolPopulars.length
-    + enabledMostWatched
-    + enabledMostHours
-    + enabledWeekly;
+  const totalLists =
+    deps.flixPatrolTop10.length +
+    deps.flixPatrolPopulars.length +
+    enabledMostWatched +
+    enabledMostHours +
+    enabledWeekly;
   let currentList = 0;
   const runStartAt = Date.now();
   const summary: RunSummary = {
@@ -222,13 +225,17 @@ async function executeRun(deps: RunPipelineDeps, flareSolverr?: FlareSolverrClie
     // Items scraped but nothing resolved means the backend is failing, not that the list
     // should be emptied: omitting the key spares this kind while the other is still written.
     if (ids.length === 0) {
-      logger.warn(`None of the ${items.length} ${kind}s scraped from FlixPatrol could be matched on `
-        + `${labelOf(target)} — list "${listName}" left unchanged`);
+      logger.warn(
+        `None of the ${items.length} ${kind}s scraped from FlixPatrol could be matched on ` +
+          `${labelOf(target)} — list "${listName}" left unchanged`,
+      );
       return null;
     }
     if (items.length > ids.length) {
-      logger.warn(`Some ${kind}s from FlixPatrol could not be matched on ${labelOf(target)} `
-        + `(${items.length} found, ${ids.length} matched)`);
+      logger.warn(
+        `Some ${kind}s from FlixPatrol could not be matched on ${labelOf(target)} ` +
+          `(${items.length} found, ${ids.length} matched)`,
+      );
     }
     logger.info(`Resolved ${ids.length}/${countOf(items.length, kind)} for "${listName}" on ${labelOf(target)}`);
     logger.debug(`${listName} ${kind}s: ${describeItems(items)}`);
@@ -276,8 +283,10 @@ async function executeRun(deps: RunPipelineDeps, flareSolverr?: FlareSolverrClie
   const dropTarget = (entry: ActiveTarget, err: unknown, during: string): void => {
     entry.summary.status = 'aborted';
     entry.summary.error = `${err}`;
-    logger.error(`Target "${entry.target.id}" (${entry.target.backend}) failed ${during} and is dropped `
-      + `from this run: ${err}`);
+    logger.error(
+      `Target "${entry.target.id}" (${entry.target.backend}) failed ${during} and is dropped ` +
+        `from this run: ${err}`,
+    );
     // The catch around a target is broad enough to swallow genuine bugs too.
     if (err instanceof Error && err.stack !== undefined) {
       logger.debug(err.stack);
@@ -291,11 +300,7 @@ async function executeRun(deps: RunPipelineDeps, flareSolverr?: FlareSolverrClie
    * A target that throws is dropped from the run on the spot, so a backend that is down
    * costs one failure rather than one per remaining list. Returns true on a shutdown signal.
    */
-  const writeListOnTargets = async (
-    scraped: ScrapedList,
-    listName: string,
-    privacy: ListPrivacy,
-  ): Promise<boolean> => {
+  const writeListOnTargets = async (scraped: ScrapedList, listName: string, privacy: ListPrivacy): Promise<boolean> => {
     for (const entry of active) {
       if (entry.summary.status !== 'ok') continue;
       try {
@@ -338,15 +343,19 @@ async function executeRun(deps: RunPipelineDeps, flareSolverr?: FlareSolverrClie
       const kindSucceeded: boolean[] = [];
 
       if (entry.type === 'movies' || entry.type === 'both') {
-        kindSucceeded.push(!(await skipIfDeadPath(listName, async () => {
-          scraped.movie = await block.scrape('Movies', entry);
-        })));
+        kindSucceeded.push(
+          !(await skipIfDeadPath(listName, async () => {
+            scraped.movie = await block.scrape('Movies', entry);
+          })),
+        );
       }
 
       if (entry.type === 'shows' || entry.type === 'both') {
-        kindSucceeded.push(!(await skipIfDeadPath(listName, async () => {
-          scraped.show = await block.scrape('TV Shows', entry);
-        })));
+        kindSucceeded.push(
+          !(await skipIfDeadPath(listName, async () => {
+            scraped.show = await block.scrape('TV Shows', entry);
+          })),
+        );
       }
 
       if (!kindSucceeded.some(Boolean)) continue;
@@ -389,13 +398,17 @@ async function executeRun(deps: RunPipelineDeps, flareSolverr?: FlareSolverrClie
 
       if (movies.length > 0) {
         if (rawCounts.movies > movies.length) {
-          logger.warn(`Some movies scraped from FlixPatrol were dropped (${rawCounts.movies} found, ${movies.length} kept) — their detail page had no usable title, or they were duplicates`);
+          logger.warn(
+            `Some movies scraped from FlixPatrol were dropped (${rawCounts.movies} found, ${movies.length} kept) — their detail page had no usable title, or they were duplicates`,
+          );
         }
         scraped.movie = movies;
       }
       if (shows.length > 0) {
         if (rawCounts.shows > shows.length) {
-          logger.warn(`Some shows scraped from FlixPatrol were dropped (${rawCounts.shows} found, ${shows.length} kept) — their detail page had no usable title, or they were duplicates`);
+          logger.warn(
+            `Some shows scraped from FlixPatrol were dropped (${rawCounts.shows} found, ${shows.length} kept) — their detail page had no usable title, or they were duplicates`,
+          );
         }
         scraped.show = shows;
       }
@@ -405,47 +418,59 @@ async function executeRun(deps: RunPipelineDeps, flareSolverr?: FlareSolverrClie
     if (await writeListOnTargets(scraped, baseListName, top10.privacy)) return summary;
   }
 
+  if (
+    await processBlock({
+      entries: deps.flixPatrolPopulars,
+      defaultName: (popular) => `${popular.platform}-popular`,
+      scrape: (kind, popular) => flixpatrol.getPopular(kind, popular),
+    })
+  )
+    return summary;
 
-  if (await processBlock({
-    entries: deps.flixPatrolPopulars,
-    defaultName: (popular) => `${popular.platform}-popular`,
-    scrape: (kind, popular) => flixpatrol.getPopular(kind, popular),
-  })) return summary;
+  if (
+    await processBlock({
+      entries: deps.flixPatrolMostWatched,
+      skip: (mostWatched) => !mostWatched.enabled,
+      defaultName: (mostWatched) => {
+        let name = `most-watched-${mostWatched.year}-netflix`;
+        name = mostWatched.genre !== undefined ? `${name}-${mostWatched.genre}` : name;
+        name = mostWatched.original !== undefined ? `${name}-original` : name;
+        name = mostWatched.premiere !== undefined ? `${name}-${mostWatched.premiere}-premiere` : name;
+        name = mostWatched.country !== undefined ? `${name}-from-${mostWatched.country}` : name;
+        return name;
+      },
+      scrape: (kind, mostWatched) => flixpatrol.getMostWatched(kind, mostWatched),
+    })
+  )
+    return summary;
 
-  if (await processBlock({
-    entries: deps.flixPatrolMostWatched,
-    skip: (mostWatched) => !mostWatched.enabled,
-    defaultName: (mostWatched) => {
-      let name = `most-watched-${mostWatched.year}-netflix`;
-      name = mostWatched.genre !== undefined ? `${name}-${mostWatched.genre}` : name;
-      name = mostWatched.original !== undefined ? `${name}-original` : name;
-      name = mostWatched.premiere !== undefined ? `${name}-${mostWatched.premiere}-premiere` : name;
-      name = mostWatched.country !== undefined ? `${name}-from-${mostWatched.country}` : name;
-      return name;
-    },
-    scrape: (kind, mostWatched) => flixpatrol.getMostWatched(kind, mostWatched),
-  })) return summary;
+  if (
+    await processBlock({
+      entries: deps.flixPatrolMostHours,
+      skip: (mostHours) => !mostHours.enabled,
+      defaultName: (mostHours) => {
+        const name = `netflix-most-hours-${mostHours.period}`;
+        return mostHours.language === 'all' ? name : `${name}-${mostHours.language}`;
+      },
+      scrape: (kind, mostHours) => flixpatrol.getMostHours(kind, mostHours),
+    })
+  )
+    return summary;
 
-  if (await processBlock({
-    entries: deps.flixPatrolMostHours,
-    skip: (mostHours) => !mostHours.enabled,
-    defaultName: (mostHours) => {
-      const name = `netflix-most-hours-${mostHours.period}`;
-      return mostHours.language === 'all' ? name : `${name}-${mostHours.language}`;
-    },
-    scrape: (kind, mostHours) => flixpatrol.getMostHours(kind, mostHours),
-  })) return summary;
-
-  if (await processBlock({
-    entries: deps.flixPatrolWeekly,
-    // checkTargetCompatibility already warned about the amazon-prime + country combination
-    // at config-validation time, so it is skipped silently here.
-    skip: (weekly) => !weekly.enabled || isAmazonCountryWeekly(weekly),
-    defaultName: (weekly) => (weekly.location !== 'world'
-      ? `${weekly.platform}-weekly-${weekly.location}`
-      : `${weekly.platform}-weekly${weekly.language === 'all' ? '' : `-${weekly.language}`}`),
-    scrape: (kind, weekly) => flixpatrol.getWeekly(kind, weekly),
-  })) return summary;
+  if (
+    await processBlock({
+      entries: deps.flixPatrolWeekly,
+      // checkTargetCompatibility already warned about the amazon-prime + country combination
+      // at config-validation time, so it is skipped silently here.
+      skip: (weekly) => !weekly.enabled || isAmazonCountryWeekly(weekly),
+      defaultName: (weekly) =>
+        weekly.location !== 'world'
+          ? `${weekly.platform}-weekly-${weekly.location}`
+          : `${weekly.platform}-weekly${weekly.language === 'all' ? '' : `-${weekly.language}`}`,
+      scrape: (kind, weekly) => flixpatrol.getWeekly(kind, weekly),
+    })
+  )
+    return summary;
 
   summary.durationMs = Date.now() - runStartAt;
   logger.info('==============================');

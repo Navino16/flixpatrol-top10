@@ -2,10 +2,7 @@ import { logger, Utils, AppError, getPackageInfo } from './Utils';
 import { createTargets } from './Targets';
 import type { ListTarget } from './Targets';
 import { NotificationManager, formatErrorBody } from './Notifications';
-import type {
-  NotificationEvent,
-  NotificationPayload,
-} from './Notifications';
+import type { NotificationEvent, NotificationPayload } from './Notifications';
 import type { ScheduleOptions } from './types';
 import { GetAndValidateConfigs } from './Utils/GetAndValidateConfigs';
 import { runPipeline } from './Pipeline';
@@ -150,17 +147,17 @@ async function main(): Promise<void> {
 
   // One target still needing a human interaction is enough to force a one-shot run: the
   // daemon would otherwise tick forever on a backend that can never authenticate itself.
-  const authenticated = targets.every(
-    (target) => !target.requiresInteractiveAuth || target.isAuthenticated(),
-  );
+  const authenticated = targets.every((target) => !target.requiresInteractiveAuth || target.isAuthenticated());
   if (schedule.enabled && !authenticated) {
     const pending = targets
       .filter((target) => target.requiresInteractiveAuth && !target.isAuthenticated())
       .map((target) => `"${target.id}"`)
       .join(', ');
-    logger.warn(`Schedule is enabled but ${pending} has no usable credentials yet — running once so `
-      + 'the initial authentication can complete, then exiting. The scheduler will start on the '
-      + 'next launch.');
+    logger.warn(
+      `Schedule is enabled but ${pending} has no usable credentials yet — running once so ` +
+        'the initial authentication can complete, then exiting. The scheduler will start on the ' +
+        'next launch.',
+    );
   }
 
   if (!schedule.enabled || !authenticated) {
@@ -232,8 +229,12 @@ async function main(): Promise<void> {
     logger.info('System: Application stopped');
     process.exit(0);
   };
-  process.on('SIGTERM', () => { void shutdown('SIGTERM'); });
-  process.on('SIGINT', () => { void shutdown('SIGINT'); });
+  process.on('SIGTERM', () => {
+    void shutdown('SIGTERM');
+  });
+  process.on('SIGINT', () => {
+    void shutdown('SIGINT');
+  });
 
   scheduler.start();
 }

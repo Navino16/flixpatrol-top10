@@ -1,16 +1,10 @@
-import {
-  logger, MdblistError, Utils,
-} from '../../Utils';
+import { logger, MdblistError, Utils } from '../../Utils';
 import type { CacheOptions, MdblistOptions } from '../../types';
-import type {
-  ListContent, ListPrivacy, ListTarget, MediaItem, MediaKind, TargetBackend,
-} from '../ListTarget';
+import type { ListContent, ListPrivacy, ListTarget, MediaItem, MediaKind, TargetBackend } from '../ListTarget';
 import { MEDIA_KINDS } from '../ListTarget';
 import { isPrivate } from '../privacy';
 import { ResolutionCache } from '../ResolutionCache';
-import {
-  detailOf, isRecord, isUnsearchable, readPayload,
-} from '../http';
+import { detailOf, isRecord, isUnsearchable, readPayload } from '../http';
 import { pickBestMatch } from '../matching';
 import { resolveSequentially, resolveThroughCache } from '../resolution';
 
@@ -280,13 +274,15 @@ export class MdblistTarget implements ListTarget {
   }
 
   public async resolveMany(items: MediaItem[], kind: MediaKind): Promise<string[]> {
-    return resolveSequentially(items, (item) => resolveThroughCache({
-      cache: this.cache,
-      backend: 'mdblist',
-      item,
-      kind,
-      search: () => this.searchId(item, kind),
-    }));
+    return resolveSequentially(items, (item) =>
+      resolveThroughCache({
+        cache: this.cache,
+        backend: 'mdblist',
+        item,
+        kind,
+        search: () => this.searchId(item, kind),
+      }),
+    );
   }
 
   /**
@@ -321,8 +317,8 @@ export class MdblistTarget implements ListTarget {
     }
 
     throw new MdblistError(
-      `GET /lists/${listId}/items still had pages after ${MdblistTarget.MAX_PAGES}, `
-      + 'refusing to act on a partial read',
+      `GET /lists/${listId}/items still had pages after ${MdblistTarget.MAX_PAGES}, ` +
+        'refusing to act on a partial read',
     );
   }
 
@@ -428,8 +424,10 @@ export class MdblistTarget implements ListTarget {
         reread = await this.fetchListIndex();
       } catch (rereadError) {
         // The re-read failing too must not bury the creation attempt that triggered it.
-        throw new MdblistError(`List creation "${listName}" failed (${reason}), and the recovery `
-          + `re-read failed too: ${(rereadError as Error).message}`);
+        throw new MdblistError(
+          `List creation "${listName}" failed (${reason}), and the recovery ` +
+            `re-read failed too: ${(rereadError as Error).message}`,
+        );
       }
       const committed = reread.get(listName);
       if (committed === undefined) throw error;
@@ -453,11 +451,7 @@ export class MdblistTarget implements ListTarget {
    * A bucket whose key is absent from `ids` appears in neither payload, so mdblist
    * leaves its items alone.
    */
-  public async pushToList(
-    ids: ListContent,
-    listName: string,
-    privacy: ListPrivacy,
-  ): Promise<void> {
+  public async pushToList(ids: ListContent, listName: string, privacy: ListPrivacy): Promise<void> {
     const kinds = MEDIA_KINDS.filter((kind) => ids[kind] !== undefined);
     if (kinds.length === 0) {
       return;

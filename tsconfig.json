@@ -109,7 +109,6 @@
   "exclude": [
     "node_modules",
     "build",
-    "eslint.config.mjs",
     "tests",
     "vitest.config.ts",
     "vitest.e2e.config.ts"

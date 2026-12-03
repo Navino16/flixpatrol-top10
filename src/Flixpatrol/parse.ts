@@ -91,14 +91,9 @@ export function isNotFoundPage(html: string): boolean {
  * Copying the strings into the test would defeat that, as the copy could not drift
  * with the original.
  */
-export function top10Expressions(
-  type: FlixPatrolType,
-  location: FlixPatrolTop10Location,
-): string[] {
+export function top10Expressions(type: FlixPatrolType, location: FlixPatrolTop10Location): string[] {
   if (location === 'world') {
-    return [
-      `//div[h2[span[contains(., "TOP ${type}")]]]/parent::div//a[contains(@class,'hover:underline')]/@href`,
-    ];
+    return [`//div[h2[span[contains(., "TOP ${type}")]]]/parent::div//a[contains(@class,'hover:underline')]/@href`];
   }
   // Both rungs name the media type in the heading they match, so neither can answer
   // the Movies question with the TV Shows chart. When both fail the chain returns
@@ -123,7 +118,7 @@ export function parseTop10Page(
   const expressions = top10Expressions(type, location);
   for (const expr of expressions) {
     const res = parsePage(expr, html);
-    if (res.length > 0){
+    if (res.length > 0) {
       logger.silly(`Found ${res.length} ${type} in ${expr}`);
       return res;
     }
@@ -144,10 +139,7 @@ export function top10KidsExpressions(type: FlixPatrolType): string[] {
  * Kids variant of the Top10 section, which lives in its own table and is only
  * published for Netflix on regional pages.
  */
-export function parseTop10KidsPage(
-  type: FlixPatrolType,
-  html: string,
-): FlixPatrolMatchResult[] {
+export function parseTop10KidsPage(type: FlixPatrolType, html: string): FlixPatrolMatchResult[] {
   const kidsType = type === 'Movies' ? 'Kids Movies' : 'Kids TV Shows';
   const expressions = top10KidsExpressions(type);
 
@@ -165,9 +157,7 @@ export function parseTop10KidsPage(
 export const POPULAR_EXPRESSION = '//table[@class="card-table"]//a[@class="flex gap-2 group items-center"]/@href';
 
 /** Popular page: a single card table. */
-export function parsePopularPage(
-  html: string,
-): FlixPatrolMatchResult[] {
+export function parsePopularPage(html: string): FlixPatrolMatchResult[] {
   return parsePage(POPULAR_EXPRESSION, html);
 }
 
@@ -183,10 +173,7 @@ export function mostWatchedExpression(originalsOnly: boolean): string {
  * Most-watched page. `originalsOnly` narrows the selection to the rows carrying
  * the Netflix-original badge, which is an `svg` inside the link.
  */
-export function parseMostWatchedPage(
-  html: string,
-  originalsOnly: boolean,
-): FlixPatrolMatchResult[] {
+export function parseMostWatchedPage(html: string, originalsOnly: boolean): FlixPatrolMatchResult[] {
   return parsePage(mostWatchedExpression(originalsOnly), html);
 }
 
@@ -196,14 +183,11 @@ export function parseMostWatchedPage(
  * which publishes no language tabs; on any other period it means the tab markup
  * drifted and every language is now returning the same rows.
  */
-export function mostHoursExpressions(
-  type: FlixPatrolType,
-  language: FlixPatrolMostHoursLanguage,
-): string[] {
+export function mostHoursExpressions(type: FlixPatrolType, language: FlixPatrolMostHoursLanguage): string[] {
   const sectionId = type === 'Movies' ? 'toc-movies' : 'toc-tv-shows';
   const langMap: Record<FlixPatrolMostHoursLanguage, string> = {
-    'all': 'all-languages',
-    'english': 'english',
+    all: 'all-languages',
+    english: 'english',
     'non-english': 'non-english',
   };
   const langTab = langMap[language];
@@ -235,20 +219,13 @@ export function parseMostHoursPage(
  * on almost any page and so hides a drift of rung 0 entirely — hence the drift suite
  * needs to interrogate each rung on its own.
  */
-export const DETAIL_TITLE_EXPRESSIONS = [
-  '//div[contains(@class,"info-grid-header")]//h1/text()',
-  '//h1/text()',
-];
+export const DETAIL_TITLE_EXPRESSIONS = ['//div[contains(@class,"info-grid-header")]//h1/text()', '//h1/text()'];
 
 export function parseDetailTitle(dom: JSDOM): string {
   for (const expression of DETAIL_TITLE_EXPRESSIONS) {
-    const title = dom.window.document.evaluate(
-      expression,
-      dom.window.document,
-      null,
-      dom.window.XPathResult.STRING_TYPE,
-      null,
-    ).stringValue.trim();
+    const title = dom.window.document
+      .evaluate(expression, dom.window.document, null, dom.window.XPathResult.STRING_TYPE, null)
+      .stringValue.trim();
     if (title) {
       return title;
     }
@@ -315,8 +292,10 @@ export function weeklyHeadingExpression(heading: string): string {
  * following section's table instead of returning empty.
  */
 export function weeklySectionExpression(heading: string): string {
-  return `${weeklyHeadingExpression(heading)}/following::*[self::h2 or self::table][1]`
-    + '/self::table//a[starts-with(@href,"/title/")]/@href';
+  return (
+    `${weeklyHeadingExpression(heading)}/following::*[self::h2 or self::table][1]` +
+    '/self::table//a[starts-with(@href,"/title/")]/@href'
+  );
 }
 
 export function parseWeeklySection(heading: string, html: string): FlixPatrolMatchResult[] {
@@ -332,10 +311,7 @@ export function hasWeeklySection(heading: string, html: string): boolean {
 }
 
 /** Weeks are `YYYY-WWW`, zero-padded, so the lexicographic max is the latest one. */
-export function parseWeeklyWeekIndex(
-  platform: FlixPatrolWeeklyPlatform,
-  html: string,
-): string | null {
+export function parseWeeklyWeekIndex(platform: FlixPatrolWeeklyPlatform, html: string): string | null {
   const pattern = new RegExp(`/hours/${platform}/(\\d{4}-\\d{3})/`, 'g');
   const weeks = [...html.matchAll(pattern)].map((m) => m[1]);
   if (weeks.length === 0) {

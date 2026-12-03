@@ -1,6 +1,4 @@
-import {
-  afterAll, beforeAll, describe, expect, it,
-} from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MdblistTarget } from '../../src/Targets/adapters/MdblistTarget';
 
 /**
@@ -34,10 +32,7 @@ interface UserList {
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 /** Direct call to the API, without going through the adapter. */
-const api = async (
-  path: string,
-  method: 'GET' | 'DELETE' = 'GET',
-): Promise<{ payload: unknown; headers: Headers }> => {
+const api = async (path: string, method: 'GET' | 'DELETE' = 'GET'): Promise<{ payload: unknown; headers: Headers }> => {
   const separator = path.includes('?') ? '&' : '?';
   const response = await fetch(`${BASE}${path}${separator}apikey=${encodeURIComponent(apiKey)}`, { method });
   try {
@@ -54,7 +49,10 @@ const toUserList = (value: unknown): UserList | null => {
   const updated = value.last_updated_at;
   if (typeof id !== 'number' || typeof name !== 'string' || typeof updated !== 'string') return null;
   return {
-    id, name, private: value.private === true, lastUpdatedAt: updated,
+    id,
+    name,
+    private: value.private === true,
+    lastUpdatedAt: updated,
   };
 };
 
@@ -137,7 +135,6 @@ describe.skipIf(!process.env.E2E_MDBLIST_API_KEY)('MdblistTarget (E2E)', () => {
 
     const after = await findList(listName);
     expect(after).not.toBeNull();
-    expect(new Date(after?.lastUpdatedAt ?? 0).getTime())
-      .toBeGreaterThan(new Date(updatedBeforeReplace).getTime());
+    expect(new Date(after?.lastUpdatedAt ?? 0).getTime()).toBeGreaterThan(new Date(updatedBeforeReplace).getTime());
   });
 });

@@ -1,10 +1,6 @@
 import { postJsonWithTimeout } from '../http';
 import type { Notifier } from '../Notifier';
-import type {
-  NotificationEvent,
-  NotificationPayload,
-  WebhookDestination,
-} from '../types';
+import type { NotificationEvent, NotificationPayload, WebhookDestination } from '../types';
 
 const DISCORD_COLORS: Record<NotificationEvent, number> = {
   run_start: 0x3498db,
@@ -24,12 +20,14 @@ function isDiscordUrl(url: string): boolean {
 
 function buildDiscordPayload(event: NotificationEvent, payload: NotificationPayload): unknown {
   return {
-    embeds: [{
-      title: payload.title,
-      description: payload.body,
-      timestamp: payload.timestamp,
-      color: DISCORD_COLORS[event],
-    }],
+    embeds: [
+      {
+        title: payload.title,
+        description: payload.body,
+        timestamp: payload.timestamp,
+        color: DISCORD_COLORS[event],
+      },
+    ],
   };
 }
 

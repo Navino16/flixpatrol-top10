@@ -1,6 +1,4 @@
-import {
-  afterAll, beforeAll, describe, expect, it,
-} from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FloppyTarget } from '../../src/Targets/adapters/FloppyTarget';
 
 /**
@@ -58,9 +56,8 @@ interface FloppyItem {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-const resultsOf = (payload: unknown): unknown[] => (
-  isRecord(payload) && Array.isArray(payload.results) ? payload.results : []
-);
+const resultsOf = (payload: unknown): unknown[] =>
+  isRecord(payload) && Array.isArray(payload.results) ? payload.results : [];
 
 const asId = (value: unknown): string | null => {
   if (typeof value === 'string') return value;
@@ -220,9 +217,7 @@ describe.skipIf(!process.env.E2E_FLOPPY_URL || !process.env.E2E_FLOPPY_API_KEY)(
       await deleteListByName(name);
     }
     // Safety net: only purges the media this suite could have tracked.
-    const ownMovies = [
-      INCEPTION, FIGHT_CLUB, ...(coldMediaId === null ? [] : [coldMediaId]), ...batchMediaIds,
-    ];
+    const ownMovies = [INCEPTION, FIGHT_CLUB, ...(coldMediaId === null ? [] : [coldMediaId]), ...batchMediaIds];
     for (const mediaId of ownMovies) {
       await request('DELETE', `/api/v1/media/movie/tmdb/${mediaId}/`);
     }
@@ -231,8 +226,7 @@ describe.skipIf(!process.env.E2E_FLOPPY_URL || !process.env.E2E_FLOPPY_API_KEY)(
 
   it('resolves a well-known movie and a well-known show', async () => {
     expect(await target.resolveMany([{ title: 'Inception', year: 2010 }], 'movie')).toEqual([`tmdb:${INCEPTION}`]);
-    expect(await target.resolveMany([{ title: 'Breaking Bad', year: 2008 }], 'show'))
-      .toEqual([`tmdb:${BREAKING_BAD}`]);
+    expect(await target.resolveMany([{ title: 'Breaking Bad', year: 2008 }], 'show')).toEqual([`tmdb:${BREAKING_BAD}`]);
   });
 
   it('creates the list and holds movies and shows together', async () => {
@@ -240,10 +234,12 @@ describe.skipIf(!process.env.E2E_FLOPPY_URL || !process.env.E2E_FLOPPY_API_KEY)(
     await target.pushToList({ show: [`tmdb:${BREAKING_BAD}`] }, listName, 'public');
 
     const items = await readListItems(listName);
-    expect(items).toEqual(expect.arrayContaining([
-      { mediaType: 'movie', mediaId: INCEPTION },
-      { mediaType: 'tv', mediaId: BREAKING_BAD },
-    ]));
+    expect(items).toEqual(
+      expect.arrayContaining([
+        { mediaType: 'movie', mediaId: INCEPTION },
+        { mediaType: 'tv', mediaId: BREAKING_BAD },
+      ]),
+    );
     expect(items).toHaveLength(2);
   });
 
@@ -298,8 +294,8 @@ describe.skipIf(!process.env.E2E_FLOPPY_URL || !process.env.E2E_FLOPPY_API_KEY)(
 
     if (coldMediaId === null) {
       ctx.skip(
-        `No uncatalogued movie left among the "${COLD_CANDIDATES_QUERY}" search results on this Floppy `
-        + 'instance: the cold path cannot be exercised. Widen COLD_CANDIDATES_QUERY or use a fresh instance.',
+        `No uncatalogued movie left among the "${COLD_CANDIDATES_QUERY}" search results on this Floppy ` +
+          'instance: the cold path cannot be exercised. Widen COLD_CANDIDATES_QUERY or use a fresh instance.',
       );
       return;
     }
@@ -333,8 +329,7 @@ describe.skipIf(!process.env.E2E_FLOPPY_URL || !process.env.E2E_FLOPPY_API_KEY)(
 
     const coldListId = await findListId(coldListName);
     expect(coldListId).not.toBeNull();
-    expect(await readListItemsById(coldListId as number))
-      .toEqual([{ mediaType: 'movie', mediaId: coldMediaId }]);
+    expect(await readListItemsById(coldListId as number)).toEqual([{ mediaType: 'movie', mediaId: coldMediaId }]);
     expect(await readTrackedIds('movie')).not.toContain(coldMediaId);
   });
 
@@ -353,8 +348,8 @@ describe.skipIf(!process.env.E2E_FLOPPY_URL || !process.env.E2E_FLOPPY_API_KEY)(
     const candidates = await searchMovieIds(BATCH_CANDIDATES_QUERY, BATCH_CANDIDATES_LIMIT);
     if (candidates.length < FIRST_BATCH_SIZE + SECOND_BATCH_SIZE) {
       ctx.skip(
-        `The "${BATCH_CANDIDATES_QUERY}" search returned ${candidates.length} movies, `
-        + `fewer than the ${FIRST_BATCH_SIZE + SECOND_BATCH_SIZE} needed to cross the page boundary.`,
+        `The "${BATCH_CANDIDATES_QUERY}" search returned ${candidates.length} movies, ` +
+          `fewer than the ${FIRST_BATCH_SIZE + SECOND_BATCH_SIZE} needed to cross the page boundary.`,
       );
       return;
     }

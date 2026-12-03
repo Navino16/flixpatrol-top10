@@ -1,7 +1,5 @@
-import {
-  describe, it, expect, vi, beforeEach,
-} from 'vitest';
-import fs, { readFileSync } from 'fs';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import fs, { readFileSync } from 'node:fs';
 import { Utils } from '../../src/Utils/Utils';
 import { MDBLIST_TEMPLATE_API_KEY } from '../../src/types';
 import { mockProcessExit } from '../helpers/mockProcessExit';
@@ -73,8 +71,6 @@ describe('default configuration consistency', () => {
       Targets: Record<string, unknown>[];
     };
 
-    expect(tracked.Targets).toEqual([
-      { id: 'main', type: 'mdblist', apiKey: MDBLIST_TEMPLATE_API_KEY },
-    ]);
+    expect(tracked.Targets).toEqual([{ id: 'main', type: 'mdblist', apiKey: MDBLIST_TEMPLATE_API_KEY }]);
   });
 });

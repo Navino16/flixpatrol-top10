@@ -46,10 +46,12 @@ export {
 
 // Helper function to format Zod errors
 function formatZodError(error: z.ZodError, context: string): string {
-  return error.issues.map((issue) => {
-    const path = issue.path.join('.');
-    return `${context}${path ? `.${path}` : ''}: ${issue.message}`;
-  }).join('\n');
+  return error.issues
+    .map((issue) => {
+      const path = issue.path.join('.');
+      return `${context}${path ? `.${path}` : ''}: ${issue.message}`;
+    })
+    .join('\n');
 }
 
 // Validation helper - throws ConfigurationError instead of process.exit()
@@ -70,9 +72,8 @@ export interface ListConfigs {
   FlixPatrolWeekly: FlixPatrolWeekly[];
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object'
-  && value !== null
-  && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Root-level credential blocks that 3.0.0 no longer reads. */
 const OBSOLETE_CREDENTIAL_BLOCKS = ['Trakt', 'Floppy', 'Mdblist'] as const;
@@ -89,13 +90,11 @@ const TARGET_FIELDS: Record<TargetBackendName, { key: string; placeholder: strin
     { key: 'url', placeholder: '<your Floppy instance URL>' },
     { key: 'apiKey', placeholder: '<your Floppy API token>' },
   ],
-  mdblist: [
-    { key: 'apiKey', placeholder: '<your mdblist API key>' },
-  ],
+  mdblist: [{ key: 'apiKey', placeholder: '<your mdblist API key>' }],
 };
 
-const isBackendName = (value: unknown): value is TargetBackendName => typeof value === 'string'
-  && (targetBackend as readonly string[]).includes(value);
+const isBackendName = (value: unknown): value is TargetBackendName =>
+  typeof value === 'string' && (targetBackend as readonly string[]).includes(value);
 
 /** Renders a single `Targets` entry object, with no array wrapper around it. */
 function renderTargetEntry(type: TargetBackendName, id: string, source?: Record<string, unknown>): string {
@@ -103,11 +102,7 @@ function renderTargetEntry(type: TargetBackendName, id: string, source?: Record<
     const value = typeof source?.[key] === 'string' ? `<keep your current ${key}>` : placeholder;
     return `      ${JSON.stringify(key)}: ${JSON.stringify(value)}`;
   });
-  const body = [
-    `      "id": ${JSON.stringify(id)}`,
-    `      "type": ${JSON.stringify(type)}`,
-    ...fields,
-  ].join(',\n');
+  const body = [`      "id": ${JSON.stringify(id)}`, `      "type": ${JSON.stringify(type)}`, ...fields].join(',\n');
   return `    {\n${body}\n    }`;
 }
 
@@ -119,11 +114,12 @@ function renderTargetsBlock(type: TargetBackendName, source?: Record<string, unk
 /** "Then remove the old `X`, `Y` blocks." — or, when there is none, that there never was one. */
 function buildRemovalTail(presentObsoleteBlocks: ObsoleteBlockName[]): string {
   if (presentObsoleteBlocks.length === 0) {
-    return 'Credentials live inside each `Targets` entry: there is no separate root-level '
-      + 'credential block.';
+    return 'Credentials live inside each `Targets` entry: there is no separate root-level ' + 'credential block.';
   }
-  return `Then remove the old ${presentObsoleteBlocks.map((b) => `\`${b}\``).join(', ')} `
-    + `block${presentObsoleteBlocks.length > 1 ? 's' : ''}.`;
+  return (
+    `Then remove the old ${presentObsoleteBlocks.map((b) => `\`${b}\``).join(', ')} ` +
+    `block${presentObsoleteBlocks.length > 1 ? 's' : ''}.`
+  );
 }
 
 /**
@@ -182,11 +178,11 @@ function buildTraktEntryReplacementMessage(
 function pickReplacementId(traktEntry: Record<string, unknown>, takenIds: ReadonlySet<string>): string {
   const currentId = traktEntry.id;
   if (
-    typeof currentId === 'string'
-    && currentId.length > 0
-    && currentId.length <= TARGET_ID_MAX_LENGTH
-    && TARGET_ID_PATTERN.test(currentId)
-    && !takenIds.has(currentId)
+    typeof currentId === 'string' &&
+    currentId.length > 0 &&
+    currentId.length <= TARGET_ID_MAX_LENGTH &&
+    TARGET_ID_PATTERN.test(currentId) &&
+    !takenIds.has(currentId)
   ) {
     return currentId;
   }
@@ -243,9 +239,11 @@ function warnAboutObsoleteBlocks(presentObsoleteBlocks: readonly string[]): void
 
   const names = presentObsoleteBlocks.map((block) => `\`${block}\``).join(', ');
   const plural = presentObsoleteBlocks.length > 1;
-  logger.warn(`Obsolete root-level ${names} block${plural ? 's' : ''} found in your configuration. `
-    + `Credentials now live in the \`Targets\` array, so ${plural ? 'they are' : 'it is'} no longer `
-    + `read and can be deleted.`);
+  logger.warn(
+    `Obsolete root-level ${names} block${plural ? 's' : ''} found in your configuration. ` +
+      `Credentials now live in the \`Targets\` array, so ${plural ? 'they are' : 'it is'} no longer ` +
+      `read and can be deleted.`,
+  );
 }
 
 /** Where the real credentials come from. Only backends shipping templates need an entry. */
@@ -279,15 +277,17 @@ function checkForTemplateCredentials(target: TargetOptions): void {
   const names = formatFieldList(untouched.map((key) => `\`Targets[${JSON.stringify(target.id)}].${key}\``));
   const hint = CREDENTIAL_SOURCE_HINT[target.type];
 
-  throw new ConfigurationError([
-    `${names} still ${plural ? 'hold' : 'holds'} the placeholder value${plural ? 's' : ''} `
-    + 'shipped in the configuration template:',
-    '',
-    ...untouched.map((key) => `  ${JSON.stringify(key)}: ${JSON.stringify(templates[key])}`),
-    '',
-    `Replace ${plural ? 'them' : 'it'} with your own \`${target.type}\` credentials before running.`
-    + (hint === undefined ? '' : ` ${hint}`),
-  ].join('\n'));
+  throw new ConfigurationError(
+    [
+      `${names} still ${plural ? 'hold' : 'holds'} the placeholder value${plural ? 's' : ''} ` +
+        'shipped in the configuration template:',
+      '',
+      ...untouched.map((key) => `  ${JSON.stringify(key)}: ${JSON.stringify(templates[key])}`),
+      '',
+      `Replace ${plural ? 'them' : 'it'} with your own \`${target.type}\` credentials before running.` +
+        (hint === undefined ? '' : ` ${hint}`),
+    ].join('\n'),
+  );
 }
 
 /**
@@ -302,16 +302,18 @@ function checkMostWatchedMigration(data: unknown): void {
     .filter(({ entry }) => typeof entry === 'object' && entry !== null && 'orderByViews' in entry);
   if (offenders.length === 0) return;
 
-  throw new ConfigurationError([
-    `\`orderByViews\` is no longer supported and must be removed from `
-    + `${offenders.map(({ index }) => `FlixPatrolMostWatched[${index}]`).join(', ')}.`,
-    '',
-    'FlixPatrol still answers the `/by-views/` page, but it returns exactly the same order as',
-    'the default one, so the option had no effect. It is removed rather than ignored, because a',
-    'silently inoperative option is worse than an explicit failure.',
-    '',
-    'Delete the `orderByViews` line from each entry listed above. Nothing else changes.',
-  ].join('\n'));
+  throw new ConfigurationError(
+    [
+      `\`orderByViews\` is no longer supported and must be removed from ` +
+        `${offenders.map(({ index }) => `FlixPatrolMostWatched[${index}]`).join(', ')}.`,
+      '',
+      'FlixPatrol still answers the `/by-views/` page, but it returns exactly the same order as',
+      'the default one, so the option had no effect. It is removed rather than ignored, because a',
+      'silently inoperative option is worse than an explicit failure.',
+      '',
+      'Delete the `orderByViews` line from each entry listed above. Nothing else changes.',
+    ].join('\n'),
+  );
 }
 
 export class GetAndValidateConfigs {
@@ -407,11 +409,13 @@ export class GetAndValidateConfigs {
             .map((entry) => (isRecord(entry) ? entry.id : undefined))
             .filter((id): id is string => typeof id === 'string'),
         );
-        throw new ConfigurationError(buildTraktEntryReplacementMessage(
-          `\`Targets[${traktIndex}]\` still selects the removed \`trakt\` backend. Replace that entry with one of:`,
-          pickReplacementId(traktEntry, takenIds),
-          presentObsoleteBlocks,
-        ));
+        throw new ConfigurationError(
+          buildTraktEntryReplacementMessage(
+            `\`Targets[${traktIndex}]\` still selects the removed \`trakt\` backend. Replace that entry with one of:`,
+            pickReplacementId(traktEntry, takenIds),
+            presentObsoleteBlocks,
+          ),
+        );
       }
 
       return validateConfig(TargetsSchema, rawTargets, 'Targets');
@@ -432,9 +436,11 @@ export class GetAndValidateConfigs {
     targets
       .filter((target) => target.type === 'floppy')
       .forEach((target) => {
-        logger.warn(`Target "${target.id}": the Floppy API cannot set list visibility, so the `
-          + '`privacy` field of every list entry is ignored and lists are always created private. '
-          + 'Flip the ones you want to share by hand in the Floppy web UI.');
+        logger.warn(
+          `Target "${target.id}": the Floppy API cannot set list visibility, so the ` +
+            '`privacy` field of every list entry is ignored and lists are always created private. ' +
+            'Flip the ones you want to share by hand in the Floppy web UI.',
+        );
       });
 
     // Neither fails the run, and they differ in what follows: the amazon-prime pairing is skipped
@@ -442,12 +448,12 @@ export class GetAndValidateConfigs {
     // with a language is still processed — `language` is simply ignored.
     lists.FlixPatrolWeekly.forEach((entry, index) => {
       if (entry.location !== 'world' && entry.platform === 'amazon-prime') {
-        logger.warn(`FlixPatrolWeekly[${index}]: amazon-prime publishes no per-country weekly page, `
-          + 'entry skipped');
+        logger.warn(`FlixPatrolWeekly[${index}]: amazon-prime publishes no per-country weekly page, entry skipped`);
       }
       if (entry.location !== 'world' && entry.language !== 'all') {
-        logger.warn(`FlixPatrolWeekly[${index}]: language is ignored on a country entry, which `
-          + 'carries no language split');
+        logger.warn(
+          `FlixPatrolWeekly[${index}]: language is ignored on a country entry, which carries no language split`,
+        );
       }
     });
   }

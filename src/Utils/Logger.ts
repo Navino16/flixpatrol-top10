@@ -1,6 +1,4 @@
-import {
-  createLogger, format, Logger, transports,
-} from 'winston';
+import { createLogger, format, type Logger, transports } from 'winston';
 
 const myFormat = format.printf((info) => `[${info.timestamp}][${info.level}] ${info.message}`);
 
@@ -27,9 +25,7 @@ export const logger: Logger = createLogger({
     myFormat,
   ),
   level: resolved.level,
-  transports: [
-    new transports.Console(),
-  ],
+  transports: [new transports.Console()],
 });
 
 if (resolved.warning) {

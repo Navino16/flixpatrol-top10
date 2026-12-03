@@ -1,6 +1,4 @@
-import {
-  describe, it, expect, vi, beforeEach, afterEach,
-} from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { MdblistTarget } from '../../../src/Targets/adapters/MdblistTarget';
 import { MdblistError } from '../../../src/Utils/Errors';
 import { logger } from '../../../src/Utils';
@@ -52,12 +50,14 @@ describe('MdblistTarget', () => {
   });
 
   it('prefers the exact title and year over a higher-ranked near match', async () => {
-    fetchMock.mockResolvedValueOnce(json({
-      search: [
-        { title: 'Breaking Bad Fortune Teller', year: 2016, ids: { tmdbid: 232533 } },
-        { title: 'Breaking Bad', year: 2008, ids: { tmdbid: 1396 } },
-      ],
-    }));
+    fetchMock.mockResolvedValueOnce(
+      json({
+        search: [
+          { title: 'Breaking Bad Fortune Teller', year: 2016, ids: { tmdbid: 232533 } },
+          { title: 'Breaking Bad', year: 2008, ids: { tmdbid: 1396 } },
+        ],
+      }),
+    );
     expect(await target.resolveMany([{ title: 'Breaking Bad', year: 2008 }], 'show')).toEqual(['1396']);
   });
 
@@ -67,36 +67,44 @@ describe('MdblistTarget', () => {
   });
 
   it('matches on the title alone when the year differs', async () => {
-    fetchMock.mockResolvedValueOnce(json({
-      search: [{ title: 'Breaking Bad', year: 2009, ids: { tmdbid: 1396 } }],
-    }));
+    fetchMock.mockResolvedValueOnce(
+      json({
+        search: [{ title: 'Breaking Bad', year: 2009, ids: { tmdbid: 1396 } }],
+      }),
+    );
     expect(await target.resolveMany([{ title: 'Breaking Bad', year: 2008 }], 'show')).toEqual(['1396']);
   });
 
   it('matches on the year alone when the title differs', async () => {
-    fetchMock.mockResolvedValueOnce(json({
-      search: [{ title: 'Breaking Bad (US)', year: 2008, ids: { tmdbid: 1396 } }],
-    }));
+    fetchMock.mockResolvedValueOnce(
+      json({
+        search: [{ title: 'Breaking Bad (US)', year: 2008, ids: { tmdbid: 1396 } }],
+      }),
+    );
     expect(await target.resolveMany([{ title: 'Breaking Bad', year: 2008 }], 'show')).toEqual(['1396']);
   });
 
   it('drops and warns when no result matches the title nor the year', async () => {
     const warn = vi.spyOn(logger, 'warn');
-    fetchMock.mockResolvedValueOnce(json({
-      search: [
-        { title: 'Breaking Bad Fortune Teller', year: 2016, ids: { tmdbid: 232533 } },
-        { title: 'Bad Education', year: 2019, ids: { tmdbid: 550 } },
-      ],
-    }));
+    fetchMock.mockResolvedValueOnce(
+      json({
+        search: [
+          { title: 'Breaking Bad Fortune Teller', year: 2016, ids: { tmdbid: 232533 } },
+          { title: 'Bad Education', year: 2019, ids: { tmdbid: 550 } },
+        ],
+      }),
+    );
     expect(await target.resolveMany([{ title: 'Breaking Bad', year: 2008 }], 'show')).toEqual([]);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('No mdblist match'));
   });
 
   it('drops and warns when the item has no year and no title matches', async () => {
     const warn = vi.spyOn(logger, 'warn');
-    fetchMock.mockResolvedValueOnce(json({
-      search: [{ title: 'Breaking Bad Fortune Teller', year: 2016, ids: { tmdbid: 232533 } }],
-    }));
+    fetchMock.mockResolvedValueOnce(
+      json({
+        search: [{ title: 'Breaking Bad Fortune Teller', year: 2016, ids: { tmdbid: 232533 } }],
+      }),
+    );
     expect(await target.resolveMany([{ title: 'Breaking Bad', year: null }], 'show')).toEqual([]);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('unknown year'));
   });
@@ -127,8 +135,7 @@ describe('MdblistTarget', () => {
       .mockResolvedValueOnce(json({ movies: [], shows: [] }))
       .mockResolvedValueOnce(json({ added: { movies: 0, shows: 2 } }));
     await target.pushToList({ show: ['1396', '1399'] }, 'my-list', 'public');
-    expect(JSON.parse(fetchMock.mock.calls[2][1].body as string))
-      .toEqual({ shows: [{ tmdb: 1396 }, { tmdb: 1399 }] });
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body as string)).toEqual({ shows: [{ tmdb: 1396 }, { tmdb: 1399 }] });
   });
 
   it('removes only the existing items of the requested kind, in one bulk call', async () => {
@@ -139,8 +146,7 @@ describe('MdblistTarget', () => {
       .mockResolvedValueOnce(json({ added: { movies: 1, shows: 0 } }));
     await target.pushToList({ movie: ['3'] }, 'my-list', 'public');
     expect(urlOf(fetchMock, 2)).toContain('/lists/42/items/remove');
-    expect(JSON.parse(fetchMock.mock.calls[2][1].body as string))
-      .toEqual({ movies: [{ tmdb: 1 }, { tmdb: 2 }] });
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body as string)).toEqual({ movies: [{ tmdb: 1 }, { tmdb: 2 }] });
   });
 
   it('skips the remove call when the list is already empty', async () => {
@@ -158,9 +164,7 @@ describe('MdblistTarget', () => {
       .mockResolvedValueOnce(json({ movies: [], shows: [] }))
       .mockResolvedValueOnce(json({ added: { movies: 1, shows: 0 } }));
     await target.pushToList({ movie: ['27205'] }, 'my-list', 'public');
-    const bodies = fetchMock.mock.calls
-      .map((c) => c[1]?.body)
-      .filter((b): b is string => typeof b === 'string');
+    const bodies = fetchMock.mock.calls.map((c) => c[1]?.body).filter((b): b is string => typeof b === 'string');
     expect(bodies.some((b) => b.includes('description'))).toBe(false);
   });
 
@@ -188,10 +192,14 @@ describe('MdblistTarget', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(fetchMock.mock.calls.filter((c) => (c[0] as string).includes('/lists/user'))).toHaveLength(1);
     expect(fetchMock.mock.calls.filter((c) => (c[0] as string).includes('/lists/42/items?'))).toHaveLength(1);
-    expect(JSON.parse(fetchMock.mock.calls[2][1].body as string))
-      .toEqual({ movies: [{ tmdb: 1 }], shows: [{ tmdb: 9 }] });
-    expect(JSON.parse(fetchMock.mock.calls[3][1].body as string))
-      .toEqual({ movies: [{ tmdb: 3 }], shows: [{ tmdb: 4 }] });
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body as string)).toEqual({
+      movies: [{ tmdb: 1 }],
+      shows: [{ tmdb: 9 }],
+    });
+    expect(JSON.parse(fetchMock.mock.calls[3][1].body as string)).toEqual({
+      movies: [{ tmdb: 3 }],
+      shows: [{ tmdb: 4 }],
+    });
   });
 
   // Leave-untouched semantics: an absent key must appear in NEITHER payload, so
@@ -247,17 +255,14 @@ describe('MdblistTarget pagination', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
   let target: MdblistTarget;
 
-  const itemsPage = (
-    movies: number[],
-    shows: number[],
-    pagination: Record<string, unknown>,
-  ) => json({
-    movies: movies.map((id) => ({ id })),
-    shows: shows.map((id) => ({ id })),
-    seasons: [],
-    episodes: [],
-    pagination,
-  });
+  const itemsPage = (movies: number[], shows: number[], pagination: Record<string, unknown>) =>
+    json({
+      movies: movies.map((id) => ({ id })),
+      shows: shows.map((id) => ({ id })),
+      seasons: [],
+      episodes: [],
+      pagination,
+    });
 
   beforeEach(() => {
     fetchMock = vi.fn();
@@ -273,12 +278,22 @@ describe('MdblistTarget pagination', () => {
   it('removes the existing items living past the first page', async () => {
     fetchMock
       .mockResolvedValueOnce(json([{ id: 42, name: 'my-list' }]))
-      .mockResolvedValueOnce(itemsPage([1], [9], {
-        offset: 0, limit: 1, total: 2, has_more: true,
-      }))
-      .mockResolvedValueOnce(itemsPage([2], [], {
-        offset: 1, limit: 1, total: 2, has_more: false,
-      }))
+      .mockResolvedValueOnce(
+        itemsPage([1], [9], {
+          offset: 0,
+          limit: 1,
+          total: 2,
+          has_more: true,
+        }),
+      )
+      .mockResolvedValueOnce(
+        itemsPage([2], [], {
+          offset: 1,
+          limit: 1,
+          total: 2,
+          has_more: false,
+        }),
+      )
       .mockResolvedValueOnce(json({ removed: { movies: 2, shows: 0 } }))
       .mockResolvedValueOnce(json({ added: { movies: 1, shows: 0 } }));
 
@@ -286,8 +301,7 @@ describe('MdblistTarget pagination', () => {
 
     expect(urlOf(fetchMock, 1)).not.toContain('offset=');
     expect(urlOf(fetchMock, 2)).toContain('/lists/42/items?offset=1');
-    expect(JSON.parse(fetchMock.mock.calls[3][1].body as string))
-      .toEqual({ movies: [{ tmdb: 1 }, { tmdb: 2 }] });
+    expect(JSON.parse(fetchMock.mock.calls[3][1].body as string)).toEqual({ movies: [{ tmdb: 1 }, { tmdb: 2 }] });
   });
 
   it('stops after one page when the response carries no pagination envelope', async () => {
@@ -303,11 +317,14 @@ describe('MdblistTarget pagination', () => {
   });
 
   it('raises rather than looping when the server announces a page without advancing', async () => {
-    fetchMock
-      .mockResolvedValueOnce(json([{ id: 42, name: 'my-list' }]))
-      .mockResolvedValue(itemsPage([1], [], {
-        offset: 0, limit: 0, total: 1, has_more: true,
-      }));
+    fetchMock.mockResolvedValueOnce(json([{ id: 42, name: 'my-list' }])).mockResolvedValue(
+      itemsPage([1], [], {
+        offset: 0,
+        limit: 0,
+        total: 1,
+        has_more: true,
+      }),
+    );
 
     await expect(target.pushToList({ movie: ['3'] }, 'my-list', 'public')).rejects.toThrow(MdblistError);
   });
@@ -317,7 +334,10 @@ describe('MdblistTarget pagination', () => {
       if (url.includes('/lists/user?')) return json([{ id: 42, name: 'my-list' }]);
       const offset = Number(new URL(url).searchParams.get('offset') ?? '0');
       return itemsPage([], [], {
-        offset, limit: 1000, total: 999999, has_more: true,
+        offset,
+        limit: 1000,
+        total: 999999,
+        has_more: true,
       });
     });
 
@@ -333,8 +353,15 @@ describe('MdblistTarget pagination', () => {
  * the point is which requests are NOT made, and what the server ends up holding.
  */
 describe('MdblistTarget list index memo', () => {
-  interface FakeList { id: number; name: string }
-  interface FakeInit { method: string; headers: Record<string, string>; body?: string }
+  interface FakeList {
+    id: number;
+    name: string;
+  }
+  interface FakeInit {
+    method: string;
+    headers: Record<string, string>;
+    body?: string;
+  }
 
   const BASE = 'https://api.mdblist.com';
 
@@ -377,7 +404,10 @@ describe('MdblistTarget list index memo', () => {
   });
 
   it('fetches the user list index once for two lists written in the same run', async () => {
-    const { handler } = fakeServer([{ id: 42, name: 'list-a' }, { id: 43, name: 'list-b' }]);
+    const { handler } = fakeServer([
+      { id: 42, name: 'list-a' },
+      { id: 43, name: 'list-b' },
+    ]);
     const t = build(handler);
 
     await t.connect();
@@ -471,9 +501,7 @@ describe('MdblistTarget retry on transient failures', () => {
   });
 
   it('retries a transport failure and resolves when the retry succeeds', async () => {
-    fetchMock
-      .mockRejectedValueOnce(new Error('fetch failed'))
-      .mockResolvedValueOnce(json({ search: [] }));
+    fetchMock.mockRejectedValueOnce(new Error('fetch failed')).mockResolvedValueOnce(json({ search: [] }));
 
     const pending = target.resolveMany([{ title: 'X', year: 2000 }], 'movie');
     await vi.runAllTimersAsync();
@@ -485,9 +513,7 @@ describe('MdblistTarget retry on transient failures', () => {
   it('gives up with an MdblistError once transport failures exhaust all attempts', async () => {
     fetchMock.mockRejectedValue(new Error('fetch failed'));
 
-    const assertion = expect(
-      target.resolveMany([{ title: 'X', year: 2000 }], 'movie'),
-    ).rejects.toThrow(MdblistError);
+    const assertion = expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie')).rejects.toThrow(MdblistError);
     await vi.runAllTimersAsync();
     await assertion;
 
@@ -497,9 +523,7 @@ describe('MdblistTarget retry on transient failures', () => {
   it('retries 502, 503 and 504 as well', async () => {
     for (const status of [502, 503, 504]) {
       fetchMock.mockReset();
-      fetchMock
-        .mockResolvedValueOnce(json({ error: 'nope' }, status))
-        .mockResolvedValueOnce(json({ search: [] }));
+      fetchMock.mockResolvedValueOnce(json({ error: 'nope' }, status)).mockResolvedValueOnce(json({ search: [] }));
 
       const pending = target.resolveMany([{ title: 'X', year: 2000 }], 'movie');
       await vi.runAllTimersAsync();
@@ -512,9 +536,7 @@ describe('MdblistTarget retry on transient failures', () => {
   it('never retries a 4xx outside the unsearchable set, which carries meaning rather than a fault', async () => {
     fetchMock.mockResolvedValue(json({ error: 'nope' }, 401));
 
-    const assertion = expect(
-      target.resolveMany([{ title: 'X', year: 2000 }], 'movie'),
-    ).rejects.toThrow(MdblistError);
+    const assertion = expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie')).rejects.toThrow(MdblistError);
     await vi.runAllTimersAsync();
     await assertion;
 
@@ -524,8 +546,7 @@ describe('MdblistTarget retry on transient failures', () => {
   it('raises an MdblistError on a failing list-index read, once the 5xx retries are exhausted', async () => {
     fetchMock.mockResolvedValue(json({ error: 'boom' }, 500));
 
-    const assertion = expect(target.pushToList({ movie: ['1'] }, 'my-list', 'public'))
-      .rejects.toThrow(MdblistError);
+    const assertion = expect(target.pushToList({ movie: ['1'] }, 'my-list', 'public')).rejects.toThrow(MdblistError);
     await vi.runAllTimersAsync();
     await assertion;
 
@@ -542,8 +563,8 @@ describe('MdblistTarget list creation, which cannot be replayed', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
   let target: MdblistTarget;
 
-  const creations = (mock: ReturnType<typeof vi.fn>) => mock.mock.calls
-    .filter((c) => (c[0] as string).includes('/lists/user/add'));
+  const creations = (mock: ReturnType<typeof vi.fn>) =>
+    mock.mock.calls.filter((c) => (c[0] as string).includes('/lists/user/add'));
 
   beforeEach(() => {
     fetchMock = vi.fn();
@@ -582,8 +603,7 @@ describe('MdblistTarget list creation, which cannot be replayed', () => {
 
     // Pinned to the creation call, not just "some MdblistError": a re-read failure would
     // also throw an MdblistError, and that is the defect this fix and I1 guard against.
-    await expect(target.pushToList({ movie: ['27205'] }, 'my-list', 'public'))
-      .rejects.toThrow(/\/lists\/user\/add/);
+    await expect(target.pushToList({ movie: ['27205'] }, 'my-list', 'public')).rejects.toThrow(/\/lists\/user\/add/);
 
     expect(creations(fetchMock)).toHaveLength(1);
   });
@@ -594,8 +614,9 @@ describe('MdblistTarget list creation, which cannot be replayed', () => {
       .mockResolvedValueOnce(json({ error: 'boom' }, 500)) // creation fails, not retried
       .mockResolvedValue(json({ error: 'down' }, 503)); // re-read fails on every attempt
 
-    const assertion = expect(target.pushToList({ movie: ['27205'] }, 'my-list', 'public'))
-      .rejects.toThrow(/\/lists\/user\/add/);
+    const assertion = expect(target.pushToList({ movie: ['27205'] }, 'my-list', 'public')).rejects.toThrow(
+      /\/lists\/user\/add/,
+    );
     await vi.runAllTimersAsync();
     await assertion;
 
@@ -650,12 +671,13 @@ describe('MdblistTarget search resilience', () => {
   // The scraped title is what the match cascade compares, so folding must not reach it:
   // mdblist stores the curly form and returns it verbatim.
   it('still matches when mdblist answers with the curly form', async () => {
-    fetchMock.mockResolvedValue(json({
-      search: [{ title: 'Let\u2019s Marry Harry', year: 2026, ids: { tmdbid: 327817 } }],
-    }));
+    fetchMock.mockResolvedValue(
+      json({
+        search: [{ title: 'Let\u2019s Marry Harry', year: 2026, ids: { tmdbid: 327817 } }],
+      }),
+    );
 
-    expect(await target.resolveMany([{ title: 'Let\u2019s Marry Harry', year: 2026 }], 'show'))
-      .toEqual(['327817']);
+    expect(await target.resolveMany([{ title: 'Let\u2019s Marry Harry', year: 2026 }], 'show')).toEqual(['327817']);
   });
 
   it('drops the item and keeps going when a search returns 400', async () => {
@@ -664,7 +686,10 @@ describe('MdblistTarget search resilience', () => {
       .mockResolvedValueOnce(json({ search: [{ title: 'Other', year: 2020, ids: { tmdbid: 42 } }] }));
 
     const ids = await target.resolveMany(
-      [{ title: '\u547c\u8853\u5efb\u6226', year: 2026 }, { title: 'Other', year: 2020 }],
+      [
+        { title: '\u547c\u8853\u5efb\u6226', year: 2026 },
+        { title: 'Other', year: 2020 },
+      ],
       'show',
     );
 
@@ -695,16 +720,14 @@ describe('MdblistTarget search resilience', () => {
       fetchMock.mockReset();
       fetchMock.mockResolvedValue(json({ error: 'nope' }, status));
 
-      await expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie'))
-        .rejects.toThrow(MdblistError);
+      await expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie')).rejects.toThrow(MdblistError);
     }
   });
 
   it('still fails the run on a 5xx once the retries are exhausted', async () => {
     fetchMock.mockResolvedValue(json({ error: 'boom' }, 503));
 
-    const assertion = expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie'))
-      .rejects.toThrow(MdblistError);
+    const assertion = expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie')).rejects.toThrow(MdblistError);
     await vi.runAllTimersAsync();
     await assertion;
 
@@ -714,8 +737,7 @@ describe('MdblistTarget search resilience', () => {
   it('still fails the run on a transport error once the retries are exhausted', async () => {
     fetchMock.mockRejectedValue(new Error('fetch failed'));
 
-    const assertion = expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie'))
-      .rejects.toThrow(MdblistError);
+    const assertion = expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie')).rejects.toThrow(MdblistError);
     await vi.runAllTimersAsync();
     await assertion;
 

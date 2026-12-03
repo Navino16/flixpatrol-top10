@@ -5,10 +5,7 @@ import type { FlixPatrolMostWatched, FlixPatrolType, FlixPatrolWeekly, FlixPatro
  * /hours/netflix/{year}/world/[{genre}-]{movies|tv-shows}[-from-{country}][-{premiere}][-grouped]/
  * `netflix`/`world` are fixed: other platforms lack yearly data; a country there won't resolve, use `-from-`.
  */
-export function buildMostWatchedPath(
-  config: FlixPatrolMostWatched,
-  type: FlixPatrolType,
-): string {
+export function buildMostWatchedPath(config: FlixPatrolMostWatched, type: FlixPatrolType): string {
   const isMovies = type === 'Movies';
   let segment = isMovies ? 'movies' : 'tv-shows';
 
@@ -31,16 +28,12 @@ export function buildMostWatchedPath(
 /** The one page that serves every platform's latest week; also carries the week index. */
 export const WEEKLY_INDEX_PATH = '/hours/';
 
-export function buildWeeklyCountryPath(
-  platform: FlixPatrolWeeklyPlatform,
-  week: string,
-  country: string,
-): string {
+export function buildWeeklyCountryPath(platform: FlixPatrolWeeklyPlatform, week: string, country: string): string {
   return `/hours/${platform}/${week}/${country}/`;
 }
 
 const WEEKLY_PLATFORM_LABEL: Record<FlixPatrolWeeklyPlatform, string> = {
-  'netflix': 'Netflix',
+  netflix: 'Netflix',
   'amazon-prime': 'Amazon Prime',
 };
 
@@ -52,8 +45,6 @@ export function weeklyHeadings(config: FlixPatrolWeekly, type: FlixPatrolType): 
     return [`TOP 10 ${type} Official Rankings`];
   }
   const platform = WEEKLY_PLATFORM_LABEL[config.platform];
-  const languages = config.language === 'all'
-    ? (['english', 'non-english'] as const)
-    : ([config.language] as const);
+  const languages = config.language === 'all' ? (['english', 'non-english'] as const) : ([config.language] as const);
   return languages.map((l) => `${platform} TOP 10 ${type} (in ${WEEKLY_LANGUAGE_LABEL[l]})`);
 }
