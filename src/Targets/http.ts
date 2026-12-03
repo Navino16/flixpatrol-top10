@@ -5,7 +5,8 @@
  * since the readers below walk payloads of unknown shape. `GetAndValidateConfigs` has
  * its own stricter variant that excludes them, because no config block is an array.
  */
-export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
 
 /**
  * Reads a response body as JSON, or null when there is none. A 204 carries no body and

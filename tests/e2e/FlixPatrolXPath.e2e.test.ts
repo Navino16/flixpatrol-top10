@@ -1,6 +1,4 @@
-import {
-  afterAll, beforeAll, describe, expect, it,
-} from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { FlareSolverrClient } from '../../src/FlareSolverr';
 import {
@@ -305,18 +303,18 @@ const DETAIL_SPECS: readonly DetailSpec[] = [
  * Every Top 10 page the suite loads, deduplicated, so the guard below asserts the
  * day was served in full once per URL rather than once per media type.
  */
-const DATED_TOP10_PATHS: readonly string[] = Array.from(new Set<string>([
-  ...TOP10_WORLD_PATHS,
-  ...TOP10_REGION_PAGES.map((entry) => entry.path),
-  ...TOP10_KIDS_PATHS,
-]));
+const DATED_TOP10_PATHS: readonly string[] = Array.from(
+  new Set<string>([...TOP10_WORLD_PATHS, ...TOP10_REGION_PAGES.map((entry) => entry.path), ...TOP10_KIDS_PATHS]),
+);
 
-const LISTING_PATHS: readonly string[] = Array.from(new Set<string>([
-  ...DATED_TOP10_PATHS,
-  ...POPULAR_PAGES.map((entry) => entry.path),
-  ...MOST_WATCHED_PAGES.map((entry) => entry.path),
-  ...MOST_HOURS_PAGES.map((entry) => entry.path),
-]));
+const LISTING_PATHS: readonly string[] = Array.from(
+  new Set<string>([
+    ...DATED_TOP10_PATHS,
+    ...POPULAR_PAGES.map((entry) => entry.path),
+    ...MOST_WATCHED_PAGES.map((entry) => entry.path),
+    ...MOST_HOURS_PAGES.map((entry) => entry.path),
+  ]),
+);
 
 /** Shape of a listing href, e.g. `/title/inception/` or `/title/damsel-2024/hours/`. */
 const TITLE_HREF = /^\/title\/[^/]+\//;
@@ -335,7 +333,10 @@ interface DerivedDetail {
   listingLabel: string;
 }
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 /** Squashes the whitespace the site sprinkles inside its anchors. */
 const collapse = (value: string): string => value.replace(/\s+/g, ' ').trim();
@@ -383,21 +384,17 @@ const matches = (expression: string, html: string): string[] => {
 
 const stringValue = (expression: string, html: string): string => {
   const dom = domOf(html);
-  return dom.window.document.evaluate(
-    expression,
-    dom.window.document,
-    null,
-    dom.window.XPathResult.STRING_TYPE,
-    null,
-  ).stringValue.trim();
+  return dom.window.document
+    .evaluate(expression, dom.window.document, null, dom.window.XPathResult.STRING_TYPE, null)
+    .stringValue.trim();
 };
 
 /**
  * Index of the first rung that matches, or -1 when the chain is dead. Any rung
  * other than the expected one means production is running on a fallback.
  */
-const firstMatchingRung = (expressions: string[], html: string): number => expressions
-  .findIndex((expression) => matches(expression, html).length > 0);
+const firstMatchingRung = (expressions: string[], html: string): number =>
+  expressions.findIndex((expression) => matches(expression, html).length > 0);
 
 /**
  * Does the page publish a chart for this media type AT ALL? Deliberately
@@ -406,10 +403,8 @@ const firstMatchingRung = (expressions: string[], html: string): number => expre
  * Shows chart" distinguishable from "the TV Shows expression has drifted". Exact
  * rather than `contains`, so "TOP 10 Kids Movies" is not read as the main chart.
  */
-const publishesChart = (type: FlixPatrolType, html: string): boolean => matches(
-  `//h3[normalize-space(.) = "TOP 10 ${type}"]`,
-  html,
-).length > 0;
+const publishesChart = (type: FlixPatrolType, html: string): boolean =>
+  matches(`//h3[normalize-space(.) = "TOP 10 ${type}"]`, html).length > 0;
 
 interface Top10Case {
   path: string;
@@ -431,34 +426,31 @@ interface MostHoursCase {
 
 const datedTop10Cases: { path: string }[] = DATED_TOP10_PATHS.map((path) => ({ path }));
 
-const top10WorldCases: Top10Case[] = TOP10_WORLD_PATHS
-  .flatMap((path) => MEDIA_TYPES.map((type) => ({ path, type })));
+const top10WorldCases: Top10Case[] = TOP10_WORLD_PATHS.flatMap((path) => MEDIA_TYPES.map((type) => ({ path, type })));
 
-const top10RegionCases: RegionalCase[] = TOP10_REGION_PAGES
-  .flatMap((entry) => MEDIA_TYPES.map((type) => ({ ...entry, type })));
+const top10RegionCases: RegionalCase[] = TOP10_REGION_PAGES.flatMap((entry) =>
+  MEDIA_TYPES.map((type) => ({ ...entry, type })),
+);
 
 /**
  * The subset allowed to publish no chart at all: the only cases where "the chain
  * returns nothing" is a legitimate outcome, hence assertable as such.
  */
-const top10AbsentChartCases: RegionalCase[] = top10RegionCases
-  .filter((entry) => entry.mayBeShortOrAbsent);
+const top10AbsentChartCases: RegionalCase[] = top10RegionCases.filter((entry) => entry.mayBeShortOrAbsent);
 
-const top10KidsCases: Top10Case[] = TOP10_KIDS_PATHS
-  .flatMap((path) => MEDIA_TYPES.map((type) => ({ path, type })));
+const top10KidsCases: Top10Case[] = TOP10_KIDS_PATHS.flatMap((path) => MEDIA_TYPES.map((type) => ({ path, type })));
 
-const mostHoursCases: MostHoursCase[] = MOST_HOURS_PAGES
-  .flatMap((entry) => MEDIA_TYPES
-    .flatMap((type) => MOST_HOURS_LANGUAGES.map((language) => ({ ...entry, type, language }))));
+const mostHoursCases: MostHoursCase[] = MOST_HOURS_PAGES.flatMap((entry) =>
+  MEDIA_TYPES.flatMap((type) => MOST_HOURS_LANGUAGES.map((language) => ({ ...entry, type, language }))),
+);
 
 const mostHoursTabbedPages = MOST_HOURS_PAGES.filter((entry) => entry.hasLanguageTabs);
 
-const mostHoursTabCases = mostHoursTabbedPages
-  .flatMap((entry) => MEDIA_TYPES.map((type) => ({ ...entry, type })));
+const mostHoursTabCases = mostHoursTabbedPages.flatMap((entry) => MEDIA_TYPES.map((type) => ({ ...entry, type })));
 
-const mostHoursTotalCases = MOST_HOURS_PAGES
-  .filter((entry) => !entry.hasLanguageTabs)
-  .flatMap((entry) => MEDIA_TYPES.map((type) => ({ ...entry, type })));
+const mostHoursTotalCases = MOST_HOURS_PAGES.filter((entry) => !entry.hasLanguageTabs).flatMap((entry) =>
+  MEDIA_TYPES.map((type) => ({ ...entry, type })),
+);
 
 describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)', () => {
   let client: FlareSolverrClient;
@@ -526,7 +518,10 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
 
   beforeAll(async () => {
     client = new FlareSolverrClient({
-      enabled: true, url: flareSolverrUrl, maxTimeout: 60000, disableMedia: false,
+      enabled: true,
+      url: flareSolverrUrl,
+      maxTimeout: 60000,
+      disableMedia: false,
     });
     await client.createSession();
 
@@ -593,27 +588,22 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
   });
 
   describe('Top 10 (world)', () => {
-    it.for(top10WorldCases)(
-      '$path — the single $type expression still selects exactly the chart',
-      ({ path, type }) => {
-        const expressions = top10Expressions(type, 'world');
-        expect(expressions).toHaveLength(1);
-        const hrefs = matches(expressions[0], page(path));
-        // A "TOP 10" section holds ten entries; any other count means the
-        // expression is reaching into neighbouring markup.
-        expect(hrefs).toHaveLength(10);
-        expect(hrefs.every((href) => DIRECT_TITLE_HREF.test(href))).toBe(true);
-        expect(new Set(hrefs).size).toBe(10);
-      },
-    );
+    it.for(top10WorldCases)('$path — the single $type expression still selects exactly the chart', ({ path, type }) => {
+      const expressions = top10Expressions(type, 'world');
+      expect(expressions).toHaveLength(1);
+      const hrefs = matches(expressions[0], page(path));
+      // A "TOP 10" section holds ten entries; any other count means the
+      // expression is reaching into neighbouring markup.
+      expect(hrefs).toHaveLength(10);
+      expect(hrefs.every((href) => DIRECT_TITLE_HREF.test(href))).toBe(true);
+      expect(new Set(hrefs).size).toBe(10);
+    });
   });
 
   describe('Top 10 (regional)', () => {
     it.for(top10RegionCases)(
       '$path — the STRICT rung matches for $type, not its tolerant fallback',
-      ({
-        path, location, type, mayBeShortOrAbsent,
-      }, ctx) => {
+      ({ path, location, type, mayBeShortOrAbsent }, ctx) => {
         const html = page(path);
         const expressions = top10Expressions(type, location);
         // Two rungs, both naming the media type: nothing selects by table position.
@@ -622,9 +612,9 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
         if (!publishesChart(type, html)) {
           if (!mayBeShortOrAbsent) {
             throw new Error(
-              `${path} no longer publishes a "TOP 10 ${type}" heading — either the market stopped `
-              + 'charting this media type, or the section markup drifted. The day itself was served '
-              + 'in full, so an unpublished chart is not one of the possibilities',
+              `${path} no longer publishes a "TOP 10 ${type}" heading — either the market stopped ` +
+                'charting this media type, or the section markup drifted. The day itself was served ' +
+                'in full, so an unpublished chart is not one of the possibilities',
             );
           }
           // A market with no chart is not drift. Prove the two agree — the page says
@@ -683,19 +673,16 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
   });
 
   describe('Top 10 Kids', () => {
-    it.for(top10KidsCases)(
-      '$path — the STRICT rung matches for Kids $type, not its fallback',
-      ({ path, type }) => {
-        const expressions = top10KidsExpressions(type);
-        expect(expressions).toHaveLength(2);
-        const html = page(path);
-        expect(firstMatchingRung(expressions, html)).toBe(0);
-        const hrefs = matches(expressions[0], html);
-        expect(hrefs).toHaveLength(10);
-        expect(new Set(hrefs).size).toBe(10);
-        expect(hrefs.every((href) => DIRECT_TITLE_HREF.test(href))).toBe(true);
-      },
-    );
+    it.for(top10KidsCases)('$path — the STRICT rung matches for Kids $type, not its fallback', ({ path, type }) => {
+      const expressions = top10KidsExpressions(type);
+      expect(expressions).toHaveLength(2);
+      const html = page(path);
+      expect(firstMatchingRung(expressions, html)).toBe(0);
+      const hrefs = matches(expressions[0], html);
+      expect(hrefs).toHaveLength(10);
+      expect(new Set(hrefs).size).toBe(10);
+      expect(hrefs.every((href) => DIRECT_TITLE_HREF.test(href))).toBe(true);
+    });
   });
 
   describe('Popular', () => {
@@ -716,14 +703,11 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
   });
 
   describe('Most watched', () => {
-    it.for(MOST_WATCHED_PAGES)(
-      '$path — the base expression still selects the card table',
-      ({ path }) => {
-        const hrefs = matches(mostWatchedExpression(false), page(path));
-        expect(hrefs.length).toBeGreaterThanOrEqual(10);
-        expect(hrefs.every((href) => TITLE_HREF.test(href))).toBe(true);
-      },
-    );
+    it.for(MOST_WATCHED_PAGES)('$path — the base expression still selects the card table', ({ path }) => {
+      const hrefs = matches(mostWatchedExpression(false), page(path));
+      expect(hrefs.length).toBeGreaterThanOrEqual(10);
+      expect(hrefs.every((href) => TITLE_HREF.test(href))).toBe(true);
+    });
 
     it.for(MOST_WATCHED_ORIGINALS_PAGES)(
       '$path — the originals variant is still a strict, non-empty subset',
@@ -743,9 +727,7 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
   describe('Most hours', () => {
     it.for(mostHoursCases)(
       '$period / $type / $language — the expected rung matches',
-      ({
-        path, type, language, hasLanguageTabs,
-      }) => {
+      ({ path, type, language, hasLanguageTabs }) => {
         const expressions = mostHoursExpressions(type, language);
         expect(expressions).toHaveLength(2);
         const rung = firstMatchingRung(expressions, page(path));
@@ -786,8 +768,7 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
       '$period / $type — every language collapses onto the same rows, as the period has no tabs',
       ({ path, type }) => {
         const html = page(path);
-        const rows = MOST_HOURS_LANGUAGES
-          .map((language) => matches(mostHoursExpressions(type, language)[1], html));
+        const rows = MOST_HOURS_LANGUAGES.map((language) => matches(mostHoursExpressions(type, language)[1], html));
         expect(rows[0].length).toBeGreaterThan(0);
         // Documents the shape of `total` rather than asserting it is desirable: the
         // day it stops holding, the period has gained a per-language split the
@@ -845,31 +826,25 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
       expect(viaSubPage.length, 'no listing published a sub-page href to normalise').toBeGreaterThan(0);
     });
 
-    it.for(DETAIL_SPECS)(
-      '$family — the PRIMARY title expression matches, not the bare //h1 fallback',
-      ({ family }) => {
-        // The second rung is a bare `//h1`, which matches on virtually any page and
-        // would keep the parse "working" after the real container had vanished.
-        const derived = detail(family);
-        expect(stringValue(DETAIL_TITLE_EXPRESSIONS[0], derived.html), `on ${derived.path}`).not.toBe('');
-      },
-    );
+    it.for(DETAIL_SPECS)('$family — the PRIMARY title expression matches, not the bare //h1 fallback', ({ family }) => {
+      // The second rung is a bare `//h1`, which matches on virtually any page and
+      // would keep the parse "working" after the real container had vanished.
+      const derived = detail(family);
+      expect(stringValue(DETAIL_TITLE_EXPRESSIONS[0], derived.html), `on ${derived.path}`).not.toBe('');
+    });
 
-    it.for(DETAIL_SPECS)(
-      '$family — the premiere block is present and yields a plausible year',
-      ({ family }) => {
-        const derived = detail(family);
-        const premiere = stringValue(DETAIL_PREMIERE_EXPRESSION, derived.html);
-        // The year has no fallback on purpose: a guessed year silently selects the
-        // wrong film, so the premiere block is the only source. If it moves, the year
-        // goes null everywhere and the backend match degrades to title-only.
-        expect(DETAIL_YEAR_PATTERN.test(premiere), `premiere block on ${derived.path}: "${premiere}"`).toBe(true);
-        const { year } = parseDetailPage(derived.html);
-        expect(year).not.toBeNull();
-        expect(year).toBeGreaterThanOrEqual(1900);
-        expect(year).toBeLessThanOrEqual(currentYear + 5);
-      },
-    );
+    it.for(DETAIL_SPECS)('$family — the premiere block is present and yields a plausible year', ({ family }) => {
+      const derived = detail(family);
+      const premiere = stringValue(DETAIL_PREMIERE_EXPRESSION, derived.html);
+      // The year has no fallback on purpose: a guessed year silently selects the
+      // wrong film, so the premiere block is the only source. If it moves, the year
+      // goes null everywhere and the backend match degrades to title-only.
+      expect(DETAIL_YEAR_PATTERN.test(premiere), `premiere block on ${derived.path}: "${premiere}"`).toBe(true);
+      const { year } = parseDetailPage(derived.html);
+      expect(year).not.toBeNull();
+      expect(year).toBeGreaterThanOrEqual(1900);
+      expect(year).toBeLessThanOrEqual(currentYear + 5);
+    });
 
     it('years parsed across distinct titles are NOT all identical', () => {
       const parsed = [...details.values()].map((derived) => parseDetailPage(derived.html));
@@ -881,26 +856,23 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
       expect(new Set(parsed.map((derived) => derived.title)).size).toBe(parsed.length);
     });
 
-    it.for(DETAIL_SPECS)(
-      '$family — the parsed title is what the listing printed for the same href',
-      ({ family }) => {
-        // The only way to catch a title read off the wrong page: a sub-page of a title
-        // prints the section name inside its own `h1` ("KPop Demon Hunters Hours"),
-        // and the item would then be searched for in every backend under a name nobody
-        // uses, which no assertion on shape alone would notice.
-        //
-        // A prefix test rather than equality: some listings append metadata inside the
-        // same anchor while the detail page prints the bare title, so only a title
-        // that is not the LEADING text of its label is a genuine mismatch.
-        const derived = detail(family);
-        if (derived.listingLabel === '') {
-          return;
-        }
-        const parsed = collapse(parseDetailPage(derived.html).title);
-        const label = collapse(derived.listingLabel);
-        expect(label.startsWith(parsed), `${derived.path}: listing "${label}" vs detail "${parsed}"`).toBe(true);
-      },
-    );
+    it.for(DETAIL_SPECS)('$family — the parsed title is what the listing printed for the same href', ({ family }) => {
+      // The only way to catch a title read off the wrong page: a sub-page of a title
+      // prints the section name inside its own `h1` ("KPop Demon Hunters Hours"),
+      // and the item would then be searched for in every backend under a name nobody
+      // uses, which no assertion on shape alone would notice.
+      //
+      // A prefix test rather than equality: some listings append metadata inside the
+      // same anchor while the detail page prints the bare title, so only a title
+      // that is not the LEADING text of its label is a genuine mismatch.
+      const derived = detail(family);
+      if (derived.listingLabel === '') {
+        return;
+      }
+      const parsed = collapse(parseDetailPage(derived.html).title);
+      const label = collapse(derived.listingLabel);
+      expect(label.startsWith(parsed), `${derived.path}: listing "${label}" vs detail "${parsed}"`).toBe(true);
+    });
   });
 
   describe('Politeness', () => {

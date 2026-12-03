@@ -41,14 +41,12 @@ describe('postJsonWithTimeout', () => {
 
   it('resolves silently on non-2xx response', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
-    await expect(postJsonWithTimeout('https://example.com/x', {}, 'TestAdapter'))
-      .resolves.toBeUndefined();
+    await expect(postJsonWithTimeout('https://example.com/x', {}, 'TestAdapter')).resolves.toBeUndefined();
   });
 
   it('resolves silently when fetch throws (network error)', async () => {
     fetchMock.mockRejectedValueOnce(new Error('ECONNREFUSED'));
-    await expect(postJsonWithTimeout('https://example.com/x', {}, 'TestAdapter'))
-      .resolves.toBeUndefined();
+    await expect(postJsonWithTimeout('https://example.com/x', {}, 'TestAdapter')).resolves.toBeUndefined();
   });
 
   it('logs the adapter label + host + status on non-2xx, but NEVER the secret path or query', async () => {

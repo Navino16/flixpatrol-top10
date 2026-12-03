@@ -1,10 +1,6 @@
 import { postJsonWithTimeout } from '../http';
 import type { Notifier } from '../Notifier';
-import type {
-  NotificationEvent,
-  NotificationPayload,
-  NtfyDestination,
-} from '../types';
+import type { NotificationEvent, NotificationPayload, NtfyDestination } from '../types';
 
 function priorityFor(event: NotificationEvent): number {
   return event === 'error' ? 5 : 3;

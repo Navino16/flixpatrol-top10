@@ -35,7 +35,9 @@ vi.mock('file-system-cache', () => ({
     const store = new Map<string, unknown>();
     return {
       get: async (key: string, fallback: unknown = null) => (store.has(key) ? store.get(key) : fallback),
-      set: async (key: string, value: unknown) => { store.set(key, value); },
+      set: async (key: string, value: unknown) => {
+        store.set(key, value);
+      },
     };
   },
   FileSystemCache: class MockFileSystemCache {},
@@ -63,14 +65,15 @@ const detailPage = (title: string, year: number) => `
 `;
 
 // A detail page whose header carries a title but no premiere block at all.
-const NO_YEAR_DETAIL_HTML = '<div class="info-grid"><div class="info-grid-header">'
-  + '<h1 class="mb-4 text-h1">Movie Without Year</h1></div></div>';
+const NO_YEAR_DETAIL_HTML =
+  '<div class="info-grid"><div class="info-grid-header">' +
+  '<h1 class="mb-4 text-h1">Movie Without Year</h1></div></div>';
 
 // The site-wide marketing blurb that lives in `div.mb-6` on every detail page. It ends
 // in a hardcoded "2021", which a text-scanning year fallback would stamp onto every
 // single title, so the detail fixtures below deliberately carry it.
-const MARKETING_BLURB_HTML = '<div class="mb-6">FlixPatrol tracks the most popular '
-  + 'TV shows in 2021 across all streaming platforms.</div>';
+const MARKETING_BLURB_HTML =
+  '<div class="mb-6">FlixPatrol tracks the most popular ' + 'TV shows in 2021 across all streaming platforms.</div>';
 
 // Regional (h3) top10 markup listing two movies.
 const TOP10_REGIONAL_HTML = `
@@ -221,10 +224,7 @@ describe('FlixPatrol', () => {
     });
 
     it('should create FlixPatrol instance with custom options', () => {
-      const flixpatrol = new FlixPatrol(
-        { enabled: false, savePath: '', ttl: 0 },
-        { url: 'https://custom.url' }
-      );
+      const flixpatrol = new FlixPatrol({ enabled: false, savePath: '', ttl: 0 }, { url: 'https://custom.url' });
       expect(flixpatrol).toBeInstanceOf(FlixPatrol);
     });
   });
@@ -243,10 +243,12 @@ describe('FlixPatrol', () => {
 
     it('should return HTML content on successful request', async () => {
       const mockHtml = '<html><body>Test content</body></html>';
-      mockFetch.mockResolvedValue(mockHtmlResponse({
-        status: 200,
-        data: mockHtml,
-      }));
+      mockFetch.mockResolvedValue(
+        mockHtmlResponse({
+          status: 200,
+          data: mockHtml,
+        }),
+      );
 
       const result = await flixpatrol.getFlixPatrolHTMLPage('/test-path');
 
@@ -255,10 +257,12 @@ describe('FlixPatrol', () => {
     });
 
     it('should return null on non-200 status', async () => {
-      mockFetch.mockResolvedValue(mockHtmlResponse({
-        status: 404,
-        data: 'Not found',
-      }));
+      mockFetch.mockResolvedValue(
+        mockHtmlResponse({
+          status: 404,
+          data: 'Not found',
+        }),
+      );
 
       const result = await flixpatrol.getFlixPatrolHTMLPage('/not-found');
 
@@ -285,11 +289,13 @@ describe('FlixPatrol', () => {
 
     it('should log status and cf-mitigated when giving up on a non-retryable status', async () => {
       const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => logger);
-      mockFetch.mockResolvedValue(mockHtmlResponse({
-        status: 403,
-        data: 'Just a moment...',
-        headers: { 'cf-mitigated': 'challenge' },
-      }));
+      mockFetch.mockResolvedValue(
+        mockHtmlResponse({
+          status: 403,
+          data: 'Just a moment...',
+          headers: { 'cf-mitigated': 'challenge' },
+        }),
+      );
 
       const result = await flixpatrol.getFlixPatrolHTMLPage('/blocked');
 
@@ -321,13 +327,15 @@ describe('FlixPatrol', () => {
     it('should use custom URL when provided', async () => {
       const customFlixpatrol = new FlixPatrol(
         { enabled: false, savePath: '', ttl: 0 },
-        { url: 'https://custom.flixpatrol.com' }
+        { url: 'https://custom.flixpatrol.com' },
       );
 
-      mockFetch.mockResolvedValue(mockHtmlResponse({
-        status: 200,
-        data: '<html></html>',
-      }));
+      mockFetch.mockResolvedValue(
+        mockHtmlResponse({
+          status: 200,
+          data: '<html></html>',
+        }),
+      );
 
       await customFlixpatrol.getFlixPatrolHTMLPage('/test');
 
@@ -422,30 +430,36 @@ describe('FlixPatrol', () => {
             </body>
           </html>
         `;
-        mockFetch.mockResolvedValue(mockHtmlResponse({
-          status: 200,
-          data: mockHtml,
-        }));
+        mockFetch.mockResolvedValue(
+          mockHtmlResponse({
+            status: 200,
+            data: mockHtml,
+          }),
+        );
 
         const result = await flixpatrol.getFlixPatrolHTMLPage('/top10/netflix/world');
         expect(result).toBe(mockHtml);
       });
 
       it('should handle empty HTML gracefully', async () => {
-        mockFetch.mockResolvedValue(mockHtmlResponse({
-          status: 200,
-          data: '<html><body></body></html>',
-        }));
+        mockFetch.mockResolvedValue(
+          mockHtmlResponse({
+            status: 200,
+            data: '<html><body></body></html>',
+          }),
+        );
 
         const result = await flixpatrol.getFlixPatrolHTMLPage('/top10/netflix/world');
         expect(result).toBe('<html><body></body></html>');
       });
 
       it('should handle malformed HTML', async () => {
-        mockFetch.mockResolvedValue(mockHtmlResponse({
-          status: 200,
-          data: '<html><body><div>Not closed',
-        }));
+        mockFetch.mockResolvedValue(
+          mockHtmlResponse({
+            status: 200,
+            data: '<html><body><div>Not closed',
+          }),
+        );
 
         const result = await flixpatrol.getFlixPatrolHTMLPage('/top10/netflix/world');
         expect(result).toBe('<html><body><div>Not closed');
@@ -489,8 +503,7 @@ describe('FlixPatrol', () => {
         type: 'movies',
       };
 
-      await expect(flixpatrol.getTop10Sections(config))
-        .rejects.toThrow('Unable to get FlixPatrol top10 page');
+      await expect(flixpatrol.getTop10Sections(config)).rejects.toThrow('Unable to get FlixPatrol top10 page');
     });
 
     it('should parse movies from world page', async () => {
@@ -979,8 +992,7 @@ describe('FlixPatrol', () => {
     it('should not trigger fallback for kids when no results found', async () => {
       const emptyHtml = '<html><body></body></html>';
 
-      mockFetch
-        .mockResolvedValueOnce(mockHtmlResponse({ status: 200, data: emptyHtml }));
+      mockFetch.mockResolvedValueOnce(mockHtmlResponse({ status: 200, data: emptyHtml }));
 
       const config: FlixPatrolTop10 = {
         platform: 'netflix',
@@ -1056,8 +1068,7 @@ describe('FlixPatrol', () => {
         type: 'movies',
       };
 
-      await expect(flixpatrol.getPopular('Movies', config))
-        .rejects.toThrow('Unable to get FlixPatrol popular page');
+      await expect(flixpatrol.getPopular('Movies', config)).rejects.toThrow('Unable to get FlixPatrol popular page');
     });
 
     it('should parse popular movies', async () => {
@@ -1229,8 +1240,9 @@ describe('FlixPatrol', () => {
         year: 2024,
       };
 
-      await expect(flixpatrol.getMostWatched('Movies', config))
-        .rejects.toThrow('Unable to get FlixPatrol most-watched page');
+      await expect(flixpatrol.getMostWatched('Movies', config)).rejects.toThrow(
+        'Unable to get FlixPatrol most-watched page',
+      );
     });
 
     it('should parse most watched movies', async () => {
@@ -1687,8 +1699,7 @@ describe('FlixPatrol', () => {
         type: 'movies',
       };
 
-      await expect(flixpatrol.getPopular('Movies', config))
-        .rejects.toThrow('Unable to get FlixPatrol detail page');
+      await expect(flixpatrol.getPopular('Movies', config)).rejects.toThrow('Unable to get FlixPatrol detail page');
     });
 
     it('should extract a TV show detail page the same way as a movie', async () => {
@@ -1976,7 +1987,10 @@ describe('FlixPatrol', () => {
       await cached.getPopular('Movies', subPageConfig);
       const afterSubPage = mockFetch.mock.calls.length;
       await cached.getPopular('Movies', {
-        platform: 'wikipedia', privacy: 'private', limit: 1, type: 'movies',
+        platform: 'wikipedia',
+        privacy: 'private',
+        limit: 1,
+        type: 'movies',
       });
       const afterCanonical = mockFetch.mock.calls.length;
 
@@ -2007,8 +2021,9 @@ describe('FlixPatrol', () => {
         language: 'all',
       };
 
-      await expect(flixpatrol.getMostHours('Movies', config))
-        .rejects.toThrow('Unable to get FlixPatrol most-hours-total page');
+      await expect(flixpatrol.getMostHours('Movies', config)).rejects.toThrow(
+        'Unable to get FlixPatrol most-hours-total page',
+      );
     });
 
     it('should parse most hours total movies from toc-movies section', async () => {
@@ -2217,8 +2232,7 @@ describe('FlixPatrol', () => {
         </html>
       `;
 
-      mockFetch
-        .mockResolvedValueOnce(mockHtmlResponse({ status: 200, data: mostHoursTotalHtml }));
+      mockFetch.mockResolvedValueOnce(mockHtmlResponse({ status: 200, data: mostHoursTotalHtml }));
 
       const config: FlixPatrolMostHours = {
         enabled: true,
@@ -2246,8 +2260,9 @@ describe('FlixPatrol', () => {
         language: 'all',
       };
 
-      await expect(flixpatrol.getMostHours('Movies', config))
-        .rejects.toThrow('Unable to get FlixPatrol most-hours-first-week page');
+      await expect(flixpatrol.getMostHours('Movies', config)).rejects.toThrow(
+        'Unable to get FlixPatrol most-hours-first-week page',
+      );
     });
 
     it('should use correct URL for first-month period', async () => {
@@ -2262,8 +2277,9 @@ describe('FlixPatrol', () => {
         language: 'english',
       };
 
-      await expect(flixpatrol.getMostHours('Movies', config))
-        .rejects.toThrow('Unable to get FlixPatrol most-hours-first-month page');
+      await expect(flixpatrol.getMostHours('Movies', config)).rejects.toThrow(
+        'Unable to get FlixPatrol most-hours-first-month page',
+      );
     });
 
     it('should parse language-specific table for first-week with english language', async () => {
@@ -2318,7 +2334,9 @@ describe('FlixPatrol', () => {
       const result = await flixpatrol.getMostHours('Movies', config);
 
       expect(Array.isArray(result)).toBe(true);
-      expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/streaming-services/most-hours-first-week/netflix/'));
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringContaining('/streaming-services/most-hours-first-week/netflix/'),
+      );
     });
   });
 
@@ -2365,9 +2383,9 @@ describe('FlixPatrol', () => {
         '/title/second/': 'Second',
         '/title/tercero/': 'Tercero',
       };
-      getPageSpy.mockImplementation(async (path: string) => (
-        path === WEEKLY_INDEX_PATH ? weeklyHtml : weeklyDetailPage(titles[path])
-      ));
+      getPageSpy.mockImplementation(async (path: string) =>
+        path === WEEKLY_INDEX_PATH ? weeklyHtml : weeklyDetailPage(titles[path]),
+      );
 
       const items = await flixpatrol.getWeekly('Movies', { ...weeklyConfig, language: 'all' });
 
@@ -2394,9 +2412,9 @@ describe('FlixPatrol', () => {
           <tr><td><a href="/title/m2">M2</a></td></tr>
         </table>
       `;
-      getPageSpy.mockImplementation(async (path: string) => (
-        path === WEEKLY_INDEX_PATH ? weeklyHtml : weeklyDetailPage('Movie')
-      ));
+      getPageSpy.mockImplementation(async (path: string) =>
+        path === WEEKLY_INDEX_PATH ? weeklyHtml : weeklyDetailPage('Movie'),
+      );
 
       const items = await flixpatrol.getWeekly('Movies', { ...weeklyConfig, limit: 1 });
 
@@ -2424,16 +2442,16 @@ describe('FlixPatrol', () => {
     it('throws when /hours/ is the Page Not Found body', async () => {
       getPageSpy.mockResolvedValue('<title>Page Not Found • FlixPatrol</title>');
 
-      await expect(flixpatrol.getWeekly('Movies', weeklyConfig))
-        .rejects.toMatchObject({ name: 'FlixPatrolPageNotFoundError', path: WEEKLY_INDEX_PATH });
+      await expect(flixpatrol.getWeekly('Movies', weeklyConfig)).rejects.toMatchObject({
+        name: 'FlixPatrolPageNotFoundError',
+        path: WEEKLY_INDEX_PATH,
+      });
     });
 
     it('resolves the country path from the week index', async () => {
-      getPageSpy.mockImplementation(async (path: string) => (
-        path === WEEKLY_INDEX_PATH
-          ? '<a href="/hours/netflix/2026-037/world/">Netflix</a>'
-          : '<div>country page</div>'
-      ));
+      getPageSpy.mockImplementation(async (path: string) =>
+        path === WEEKLY_INDEX_PATH ? '<a href="/hours/netflix/2026-037/world/">Netflix</a>' : '<div>country page</div>',
+      );
 
       await flixpatrol.getWeekly('Movies', { ...weeklyConfig, location: 'france' });
 
@@ -2443,8 +2461,10 @@ describe('FlixPatrol', () => {
     it('throws a dead-path error naming the platform when it has no week in the index', async () => {
       getPageSpy.mockResolvedValue('<div>no weeks here</div>');
 
-      await expect(flixpatrol.getWeekly('Movies', { ...weeklyConfig, location: 'france' }))
-        .rejects.toMatchObject({ name: 'FlixPatrolPageNotFoundError', path: '/hours/netflix/' });
+      await expect(flixpatrol.getWeekly('Movies', { ...weeklyConfig, location: 'france' })).rejects.toMatchObject({
+        name: 'FlixPatrolPageNotFoundError',
+        path: '/hours/netflix/',
+      });
     });
   });
 });
@@ -2453,8 +2473,9 @@ describe('FlixPatrol', () => {
 // body. Every listing getter must surface that as an error: a silently empty result reads
 // as "this chart is empty today", which is a different and much less alarming fact.
 describe('listing getters on a page FlixPatrol does not serve', () => {
-  const NOT_FOUND_HTML = '<html><head><title>Page Not Found • FlixPatrol</title></head>'
-    + '<body><h1 class="text-h1">Page Not Found</h1></body></html>';
+  const NOT_FOUND_HTML =
+    '<html><head><title>Page Not Found • FlixPatrol</title></head>' +
+    '<body><h1 class="text-h1">Page Not Found</h1></body></html>';
 
   let flixpatrol: FlixPatrol;
 
@@ -2465,53 +2486,79 @@ describe('listing getters on a page FlixPatrol does not serve', () => {
 
   it('getTop10Sections throws and names the path', async () => {
     const config: FlixPatrolTop10 = {
-      platform: 'netflix', location: 'france', fallback: false, privacy: 'private', limit: 10, type: 'both',
+      platform: 'netflix',
+      location: 'france',
+      fallback: false,
+      privacy: 'private',
+      limit: 10,
+      type: 'both',
     };
-    await expect(flixpatrol.getTop10Sections(config))
-      .rejects.toMatchObject({ name: 'FlixPatrolPageNotFoundError', path: '/top10/netflix/france' });
+    await expect(flixpatrol.getTop10Sections(config)).rejects.toMatchObject({
+      name: 'FlixPatrolPageNotFoundError',
+      path: '/top10/netflix/france',
+    });
   });
 
   it('getPopular throws and names the path', async () => {
     const config: FlixPatrolPopular = {
-      platform: 'wikipedia', privacy: 'private', limit: 10, type: 'movies',
+      platform: 'wikipedia',
+      privacy: 'private',
+      limit: 10,
+      type: 'movies',
     };
-    await expect(flixpatrol.getPopular('Movies', config))
-      .rejects.toMatchObject({ name: 'FlixPatrolPageNotFoundError', path: '/popular/movies/wikipedia' });
+    await expect(flixpatrol.getPopular('Movies', config)).rejects.toMatchObject({
+      name: 'FlixPatrolPageNotFoundError',
+      path: '/popular/movies/wikipedia',
+    });
   });
 
   it('getMostWatched throws and names the path', async () => {
     const config: FlixPatrolMostWatched = {
-      enabled: true, privacy: 'private', limit: 50, type: 'movies', year: 2024,
+      enabled: true,
+      privacy: 'private',
+      limit: 50,
+      type: 'movies',
+      year: 2024,
     };
-    await expect(flixpatrol.getMostWatched('Movies', config))
-      .rejects.toMatchObject({ name: 'FlixPatrolPageNotFoundError', path: '/hours/netflix/2024/world/movies/' });
+    await expect(flixpatrol.getMostWatched('Movies', config)).rejects.toMatchObject({
+      name: 'FlixPatrolPageNotFoundError',
+      path: '/hours/netflix/2024/world/movies/',
+    });
   });
 
   it('getMostHours throws and names the path', async () => {
     const config: FlixPatrolMostHours = {
-      enabled: true, privacy: 'private', limit: 50, type: 'movies', period: 'total', language: 'all',
+      enabled: true,
+      privacy: 'private',
+      limit: 50,
+      type: 'movies',
+      period: 'total',
+      language: 'all',
     };
-    await expect(flixpatrol.getMostHours('Movies', config))
-      .rejects.toMatchObject({
-        name: 'FlixPatrolPageNotFoundError',
-        path: '/streaming-services/most-hours-total/netflix/',
-      });
+    await expect(flixpatrol.getMostHours('Movies', config)).rejects.toMatchObject({
+      name: 'FlixPatrolPageNotFoundError',
+      path: '/streaming-services/most-hours-total/netflix/',
+    });
   });
 
   it('leaves detail pages alone, so one delisted title cannot fail a whole run', async () => {
     // getMediaItem parses what it got and yields an unusable item the caller drops. Throwing
     // here would cost the other 30 lists for one title FlixPatrol removed.
     const config: FlixPatrolMostWatched = {
-      enabled: true, privacy: 'private', limit: 50, type: 'movies', year: 2024,
+      enabled: true,
+      privacy: 'private',
+      limit: 50,
+      type: 'movies',
+      year: 2024,
     };
-    vi.spyOn(flixpatrol, 'getFlixPatrolHTMLPage').mockImplementation(async (path: string) => (
+    vi.spyOn(flixpatrol, 'getFlixPatrolHTMLPage').mockImplementation(async (path: string) =>
       path.startsWith('/title/')
         ? NOT_FOUND_HTML
-        : '<html><head><title>Netflix Most Watched Movies in 2024 • FlixPatrol</title></head><body>'
-          + '<table class="card-table"><tbody><tr><td>'
-          + '<a class="flex gap-2 group items-center" href="/title/gone-2024/">Gone</a>'
-          + '</td></tr></tbody></table></body></html>'
-    ));
+        : '<html><head><title>Netflix Most Watched Movies in 2024 • FlixPatrol</title></head><body>' +
+          '<table class="card-table"><tbody><tr><td>' +
+          '<a class="flex gap-2 group items-center" href="/title/gone-2024/">Gone</a>' +
+          '</td></tr></tbody></table></body></html>',
+    );
     await expect(flixpatrol.getMostWatched('Movies', config)).resolves.toBeDefined();
   });
 });

@@ -1,4 +1,4 @@
-import Cache, { FileSystemCache } from 'file-system-cache';
+import Cache, { type FileSystemCache } from 'file-system-cache';
 import type { CacheOptions } from '../types';
 import type { MediaItem, MediaKind, TargetBackend } from './ListTarget';
 

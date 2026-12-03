@@ -1,7 +1,7 @@
 import type { TargetBackend } from '../Targets';
 
 export const NOTIFICATION_EVENTS = ['run_start', 'run_end', 'error'] as const;
-export type NotificationEvent = typeof NOTIFICATION_EVENTS[number];
+export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
 
 export interface TargetSummary {
   id: string;
@@ -54,10 +54,6 @@ export interface AppriseDestination {
   key: string;
 }
 
-export type Destination =
-  | WebhookDestination
-  | GotifyDestination
-  | NtfyDestination
-  | AppriseDestination;
+export type Destination = WebhookDestination | GotifyDestination | NtfyDestination | AppriseDestination;
 
 export type NotificationsConfig = Partial<Record<NotificationEvent, Destination[]>>;

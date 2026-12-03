@@ -22,7 +22,6 @@ export function parsePackageInfo(raw: unknown): PackageInfo {
 
 export function getPackageInfo(): PackageInfo {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     return parsePackageInfo(require('../../package.json'));
   } catch (err) {
     logger.warn(`Could not read package.json: ${(err as Error).message}`);

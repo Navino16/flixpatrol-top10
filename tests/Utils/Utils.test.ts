@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Utils } from '../../src/Utils/Utils';
 import { logger } from '../../src/Utils/Logger';
 import { MDBLIST_TEMPLATE_API_KEY } from '../../src/types';
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 import { mockProcessExit } from '../helpers/mockProcessExit';
 
 vi.mock('fs', () => ({
@@ -160,7 +160,7 @@ describe('Utils', () => {
       expect(fs.mkdirSync).toHaveBeenCalledWith('./config');
       expect(fs.writeFileSync).toHaveBeenCalledWith(
         './config/default.json',
-        expect.stringContaining('"FlixPatrolTop10"')
+        expect.stringContaining('"FlixPatrolTop10"'),
       );
       expect(mockExit).toHaveBeenCalledWith(0);
     });
@@ -193,9 +193,7 @@ describe('Utils', () => {
       expect(parsed).toHaveProperty('Schedule');
       // The credentials live inside Targets: no root-level credential block is generated.
       expect(parsed).not.toHaveProperty('Trakt');
-      expect(parsed.Targets).toEqual([
-        { id: 'main', type: 'mdblist', apiKey: MDBLIST_TEMPLATE_API_KEY },
-      ]);
+      expect(parsed.Targets).toEqual([{ id: 'main', type: 'mdblist', apiKey: MDBLIST_TEMPLATE_API_KEY }]);
     });
 
     it('should include a disabled FlareSolverr block in the generated config', () => {
@@ -253,8 +251,9 @@ describe('Utils', () => {
 
     it('names a per-backend resolution namespace as orphaned', () => {
       const warn = vi.spyOn(logger, 'warn').mockImplementation(() => logger);
-      vi.mocked(fs.existsSync)
-        .mockImplementation((target) => `${target}`.endsWith('resolution-floppy') || `${target}`.endsWith('resolution-mdblist'));
+      vi.mocked(fs.existsSync).mockImplementation(
+        (target) => `${target}`.endsWith('resolution-floppy') || `${target}`.endsWith('resolution-mdblist'),
+      );
 
       Utils.warnAboutOrphanedCaches('./config/.cache');
 
@@ -268,8 +267,7 @@ describe('Utils', () => {
 
     it('warns in the singular when only one directory is left', () => {
       const warn = vi.spyOn(logger, 'warn').mockImplementation(() => logger);
-      vi.mocked(fs.existsSync)
-        .mockImplementation((target) => `${target}`.endsWith('tv-shows'));
+      vi.mocked(fs.existsSync).mockImplementation((target) => `${target}`.endsWith('tv-shows'));
 
       Utils.warnAboutOrphanedCaches('./config/.cache');
 

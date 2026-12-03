@@ -1,6 +1,4 @@
-import {
-  describe, it, expect, vi, beforeEach, afterEach,
-} from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { FloppyTarget } from '../../../src/Targets/adapters/FloppyTarget';
 import { FloppyError } from '../../../src/Utils/Errors';
 import { logger } from '../../../src/Utils';
@@ -16,7 +14,8 @@ const json = (body: unknown, status = 200) => ({
 });
 
 const urlOf = (fetchMock: ReturnType<typeof vi.fn>, call: number) => fetchMock.mock.calls[call][0] as string;
-const methodOf = (fetchMock: ReturnType<typeof vi.fn>, call: number) => (fetchMock.mock.calls[call][1]?.method ?? 'GET') as string;
+const methodOf = (fetchMock: ReturnType<typeof vi.fn>, call: number) =>
+  (fetchMock.mock.calls[call][1]?.method ?? 'GET') as string;
 
 describe('FloppyTarget', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -54,12 +53,14 @@ describe('FloppyTarget', () => {
   });
 
   it('prefers an exact title and year match over the first result', async () => {
-    fetchMock.mockResolvedValueOnce(json({
-      results: [
-        { media_id: 999, source: 'tmdb', title: 'Inception: Music', year: 2010 },
-        { media_id: 27205, source: 'tmdb', title: 'Inception', year: 2010 },
-      ],
-    }));
+    fetchMock.mockResolvedValueOnce(
+      json({
+        results: [
+          { media_id: 999, source: 'tmdb', title: 'Inception: Music', year: 2010 },
+          { media_id: 27205, source: 'tmdb', title: 'Inception', year: 2010 },
+        ],
+      }),
+    );
     expect(await target.resolveMany([{ title: 'Inception', year: 2010 }], 'movie')).toEqual(['tmdb:27205']);
   });
 
@@ -69,36 +70,44 @@ describe('FloppyTarget', () => {
   });
 
   it('matches on the title alone when the year differs', async () => {
-    fetchMock.mockResolvedValueOnce(json({
-      results: [{ media_id: 27205, source: 'tmdb', title: 'Inception', year: 2011 }],
-    }));
+    fetchMock.mockResolvedValueOnce(
+      json({
+        results: [{ media_id: 27205, source: 'tmdb', title: 'Inception', year: 2011 }],
+      }),
+    );
     expect(await target.resolveMany([{ title: 'Inception', year: 2010 }], 'movie')).toEqual(['tmdb:27205']);
   });
 
   it('matches on the year alone when the title differs', async () => {
-    fetchMock.mockResolvedValueOnce(json({
-      results: [{ media_id: 27205, source: 'tmdb', title: 'Inception (Remastered)', year: 2010 }],
-    }));
+    fetchMock.mockResolvedValueOnce(
+      json({
+        results: [{ media_id: 27205, source: 'tmdb', title: 'Inception (Remastered)', year: 2010 }],
+      }),
+    );
     expect(await target.resolveMany([{ title: 'Inception', year: 2010 }], 'movie')).toEqual(['tmdb:27205']);
   });
 
   it('drops and warns when no result matches the title nor the year', async () => {
     const warn = vi.spyOn(logger, 'warn');
-    fetchMock.mockResolvedValueOnce(json({
-      results: [
-        { media_id: 999, source: 'tmdb', title: 'Inception: The Cobol Job', year: 2010 },
-        { media_id: 888, source: 'tmdb', title: 'Insomnia', year: 2002 },
-      ],
-    }));
+    fetchMock.mockResolvedValueOnce(
+      json({
+        results: [
+          { media_id: 999, source: 'tmdb', title: 'Inception: The Cobol Job', year: 2010 },
+          { media_id: 888, source: 'tmdb', title: 'Insomnia', year: 2002 },
+        ],
+      }),
+    );
     expect(await target.resolveMany([{ title: 'Inception', year: 1999 }], 'movie')).toEqual([]);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('No Floppy match'));
   });
 
   it('drops and warns when the item has no year and no title matches', async () => {
     const warn = vi.spyOn(logger, 'warn');
-    fetchMock.mockResolvedValueOnce(json({
-      results: [{ media_id: 999, source: 'tmdb', title: 'Something Else', year: 2010 }],
-    }));
+    fetchMock.mockResolvedValueOnce(
+      json({
+        results: [{ media_id: 999, source: 'tmdb', title: 'Something Else', year: 2010 }],
+      }),
+    );
     expect(await target.resolveMany([{ title: 'Inception', year: null }], 'movie')).toEqual([]);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('unknown year'));
   });
@@ -159,12 +168,14 @@ describe('FloppyTarget', () => {
   it('removes only the existing items of the requested kind', async () => {
     fetchMock
       .mockResolvedValueOnce(json({ results: [{ id: 7, name: 'my-list' }] }))
-      .mockResolvedValueOnce(json({
-        results: [
-          { item: { media_id: '1', source: 'tmdb', media_type: 'movie' } },
-          { item: { media_id: '2', source: 'tmdb', media_type: 'tv' } },
-        ],
-      }))
+      .mockResolvedValueOnce(
+        json({
+          results: [
+            { item: { media_id: '1', source: 'tmdb', media_type: 'movie' } },
+            { item: { media_id: '2', source: 'tmdb', media_type: 'tv' } },
+          ],
+        }),
+      )
       .mockResolvedValueOnce(json({}, 204))
       .mockResolvedValueOnce(json([{ list_id: 7 }]));
     await target.pushToList({ movie: ['tmdb:3'] }, 'my-list', 'public');
@@ -208,12 +219,14 @@ describe('FloppyTarget', () => {
   it('never removes the items of a kind whose key is absent', async () => {
     fetchMock
       .mockResolvedValueOnce(json({ results: [{ id: 7, name: 'my-list' }] }))
-      .mockResolvedValueOnce(json({
-        results: [
-          { item: { media_id: '1', source: 'tmdb', media_type: 'movie' } },
-          { item: { media_id: '2', source: 'tmdb', media_type: 'tv' } },
-        ],
-      }))
+      .mockResolvedValueOnce(
+        json({
+          results: [
+            { item: { media_id: '1', source: 'tmdb', media_type: 'movie' } },
+            { item: { media_id: '2', source: 'tmdb', media_type: 'tv' } },
+          ],
+        }),
+      )
       .mockResolvedValueOnce(json({}, 204))
       .mockResolvedValue(json([{ list_id: 7 }]));
 
@@ -227,9 +240,11 @@ describe('FloppyTarget', () => {
   it('removes the items of a kind handed an empty array', async () => {
     fetchMock
       .mockResolvedValueOnce(json({ results: [{ id: 7, name: 'my-list' }] }))
-      .mockResolvedValueOnce(json({
-        results: [{ item: { media_id: '1', source: 'tmdb', media_type: 'movie' } }],
-      }))
+      .mockResolvedValueOnce(
+        json({
+          results: [{ item: { media_id: '1', source: 'tmdb', media_type: 'movie' } }],
+        }),
+      )
       .mockResolvedValue(json({}, 204));
 
     await target.pushToList({ movie: [] }, 'my-list', 'public');
@@ -273,12 +288,17 @@ describe('FloppyTarget pagination', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
   let target: FloppyTarget;
 
-  const page = (next: string | null, results: unknown[]) => json({
-    pagination: {
-      total: results.length, limit: 20, offset: 0, next, previous: null,
-    },
-    results,
-  });
+  const page = (next: string | null, results: unknown[]) =>
+    json({
+      pagination: {
+        total: results.length,
+        limit: 20,
+        offset: 0,
+        next,
+        previous: null,
+      },
+      results,
+    });
 
   const movieEntry = (mediaId: string) => ({ item: { media_id: mediaId, source: 'tmdb', media_type: 'movie' } });
 
@@ -315,10 +335,9 @@ describe('FloppyTarget pagination', () => {
 
   it('finds an exact list name sitting on the second page instead of creating a duplicate', async () => {
     fetchMock
-      .mockResolvedValueOnce(page(
-        'http://floppy:8000/api/v1/lists/?search=my-list&limit=20&offset=20',
-        [{ id: 3, name: 'my-list-kids' }],
-      ))
+      .mockResolvedValueOnce(
+        page('http://floppy:8000/api/v1/lists/?search=my-list&limit=20&offset=20', [{ id: 3, name: 'my-list-kids' }]),
+      )
       .mockResolvedValueOnce(page(null, [{ id: 7, name: 'my-list' }]))
       .mockResolvedValueOnce(page(null, []))
       .mockResolvedValue(json([{ list_id: 7 }]));
@@ -368,12 +387,12 @@ describe('FloppyTarget pagination', () => {
    * cursor must fail the run rather than pass for the end of the collection.
    */
   it('raises rather than treating an unusable cursor as the end of the collection', async () => {
-    fetchMock
-      .mockResolvedValueOnce(page(null, [{ id: 7, name: 'my-list' }]))
-      .mockResolvedValueOnce(json({
+    fetchMock.mockResolvedValueOnce(page(null, [{ id: 7, name: 'my-list' }])).mockResolvedValueOnce(
+      json({
         pagination: { next: 42 },
         results: [movieEntry('1')],
-      }));
+      }),
+    );
 
     await expect(target.pushToList({ movie: ['tmdb:3'] }, 'my-list', 'public')).rejects.toThrow(FloppyError);
   });
@@ -413,9 +432,7 @@ describe('FloppyTarget pagination', () => {
 
       // The assertion is attached BEFORE the timers advance, otherwise the rejection
       // lands with no handler and vitest reports an unhandled error.
-      const assertion = expect(
-        target.resolveMany([{ title: 'X', year: 2000 }], 'movie'),
-      ).rejects.toThrow(FloppyError);
+      const assertion = expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie')).rejects.toThrow(FloppyError);
       await vi.runAllTimersAsync();
       await assertion;
 
@@ -430,9 +447,9 @@ describe('FloppyTarget pagination', () => {
     it('never retries a 4xx, which is business meaning rather than a fault', async () => {
       fetchMock.mockResolvedValue(json({ detail: 'Not found.' }, 404));
 
-      const assertion = expect(
-        target.pushToList({ movie: ['tmdb:1'] }, 'my-list', 'public'),
-      ).rejects.toThrow(FloppyError);
+      const assertion = expect(target.pushToList({ movie: ['tmdb:1'] }, 'my-list', 'public')).rejects.toThrow(
+        FloppyError,
+      );
       await vi.runAllTimersAsync();
       await assertion;
 
@@ -440,9 +457,7 @@ describe('FloppyTarget pagination', () => {
     });
 
     it('retries a transport failure and succeeds when the retry does', async () => {
-      fetchMock
-        .mockRejectedValueOnce(new Error('fetch failed'))
-        .mockResolvedValueOnce(json({ results: [] }));
+      fetchMock.mockRejectedValueOnce(new Error('fetch failed')).mockResolvedValueOnce(json({ results: [] }));
 
       const pending = target.resolveMany([{ title: 'X', year: 2000 }], 'movie');
       await vi.runAllTimersAsync();
@@ -454,9 +469,7 @@ describe('FloppyTarget pagination', () => {
     it('gives up with a FloppyError once transport failures exhaust all attempts', async () => {
       fetchMock.mockRejectedValue(new Error('fetch failed'));
 
-      const assertion = expect(
-        target.resolveMany([{ title: 'X', year: 2000 }], 'movie'),
-      ).rejects.toThrow(FloppyError);
+      const assertion = expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie')).rejects.toThrow(FloppyError);
       await vi.runAllTimersAsync();
       await assertion;
 
@@ -466,9 +479,7 @@ describe('FloppyTarget pagination', () => {
     it('retries 502, 503 and 504 as well', async () => {
       for (const status of [502, 503, 504]) {
         fetchMock.mockReset();
-        fetchMock
-          .mockResolvedValueOnce(json({ detail: 'nope' }, status))
-          .mockResolvedValueOnce(json({ results: [] }));
+        fetchMock.mockResolvedValueOnce(json({ detail: 'nope' }, status)).mockResolvedValueOnce(json({ results: [] }));
 
         const pending = target.resolveMany([{ title: 'X', year: 2000 }], 'movie');
         await vi.runAllTimersAsync();
@@ -495,8 +506,8 @@ describe('FloppyTarget pagination', () => {
       vi.useRealTimers();
     });
 
-    const creations = (mock: ReturnType<typeof vi.fn>) => mock.mock.calls
-      .filter((c) => c[1]?.method === 'POST' && c[0] === 'http://floppy:8000/api/v1/lists/');
+    const creations = (mock: ReturnType<typeof vi.fn>) =>
+      mock.mock.calls.filter((c) => c[1]?.method === 'POST' && c[0] === 'http://floppy:8000/api/v1/lists/');
 
     it('posts the creation once and only once when it answers 500', async () => {
       fetchMock
@@ -504,8 +515,7 @@ describe('FloppyTarget pagination', () => {
         .mockResolvedValueOnce(json({ detail: 'Internal server error.' }, 500))
         .mockResolvedValueOnce(json({ results: [] })); // re-read: nothing was committed
 
-      await expect(target.pushToList({ movie: ['tmdb:1'] }, 'my-list', 'public'))
-        .rejects.toThrow(FloppyError);
+      await expect(target.pushToList({ movie: ['tmdb:1'] }, 'my-list', 'public')).rejects.toThrow(FloppyError);
 
       expect(creations(fetchMock)).toHaveLength(1);
     });
@@ -532,8 +542,9 @@ describe('FloppyTarget pagination', () => {
         .mockResolvedValueOnce(json({ detail: 'Internal server error.' }, 500))
         .mockResolvedValueOnce(json({ results: [] }));
 
-      await expect(target.pushToList({ movie: ['tmdb:1'] }, 'my-list', 'public'))
-        .rejects.toThrow(/500: Internal server error\./);
+      await expect(target.pushToList({ movie: ['tmdb:1'] }, 'my-list', 'public')).rejects.toThrow(
+        /500: Internal server error\./,
+      );
     });
 
     it('names the creation attempt when the recovery re-read also fails', async () => {
@@ -542,8 +553,9 @@ describe('FloppyTarget pagination', () => {
         .mockResolvedValueOnce(json({ detail: 'Internal server error.' }, 500)) // creation fails, not retried
         .mockResolvedValue(json({ detail: 'down' }, 503)); // re-read fails on every attempt
 
-      const assertion = expect(target.pushToList({ movie: ['tmdb:1'] }, 'my-list', 'public'))
-        .rejects.toThrow(/500: Internal server error\./);
+      const assertion = expect(target.pushToList({ movie: ['tmdb:1'] }, 'my-list', 'public')).rejects.toThrow(
+        /500: Internal server error\./,
+      );
       await vi.runAllTimersAsync();
       await assertion;
 
@@ -587,14 +599,17 @@ describe('FloppyTarget search resilience', () => {
   });
 
   it('drops the item and keeps going when a search returns 400', async () => {
-    fetchMock
-      .mockResolvedValueOnce(json({ detail: 'Bad request.' }, 400))
-      .mockResolvedValueOnce(json({
+    fetchMock.mockResolvedValueOnce(json({ detail: 'Bad request.' }, 400)).mockResolvedValueOnce(
+      json({
         results: [{ media_id: 42, source: 'tmdb', title: 'Other', year: 2020 }],
-      }));
+      }),
+    );
 
     const ids = await target.resolveMany(
-      [{ title: 'Bad', year: 2026 }, { title: 'Other', year: 2020 }],
+      [
+        { title: 'Bad', year: 2026 },
+        { title: 'Other', year: 2020 },
+      ],
       'movie',
     );
 
@@ -623,8 +638,7 @@ describe('FloppyTarget search resilience', () => {
       fetchMock.mockReset();
       fetchMock.mockResolvedValue(json({ detail: 'nope' }, status));
 
-      await expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie'))
-        .rejects.toThrow(FloppyError);
+      await expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie')).rejects.toThrow(FloppyError);
     }
   });
 
@@ -633,8 +647,7 @@ describe('FloppyTarget search resilience', () => {
   it('still fails the run once the 5xx retries are exhausted', async () => {
     fetchMock.mockResolvedValue(json({ detail: 'boom' }, 500));
 
-    const assertion = expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie'))
-      .rejects.toThrow(FloppyError);
+    const assertion = expect(target.resolveMany([{ title: 'X', year: 2000 }], 'movie')).rejects.toThrow(FloppyError);
     await vi.runAllTimersAsync();
     await assertion;
 

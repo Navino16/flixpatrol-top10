@@ -1,4 +1,4 @@
-import Cache, { FileSystemCache } from 'file-system-cache';
+import Cache, { type FileSystemCache } from 'file-system-cache';
 import { Impit } from 'impit';
 import { logger, FlixPatrolError, FlixPatrolPageNotFoundError } from '../Utils';
 import type { MediaItem } from '../Targets';
@@ -54,11 +54,7 @@ export class FlixPatrol {
   /** Scoped to the instance, which lives exactly one run (runPipeline.ts builds it). */
   private weeklyIndexHtml: string | null = null;
 
-  constructor(
-    cacheOptions: CacheOptions,
-    options: FlixPatrolOptions = {},
-    flareSolverr?: FlareSolverrClient,
-  ) {
+  constructor(cacheOptions: CacheOptions, options: FlixPatrolOptions = {}, flareSolverr?: FlareSolverrClient) {
     this.options.url = options.url || 'https://flixpatrol.com';
     // Use Impit with Chrome browser impersonation to bypass Cloudflare's TLS fingerprint check.
     this.impit = new Impit({ browser: 'chrome', timeout: 30000 });
@@ -77,17 +73,17 @@ export class FlixPatrol {
     }
   }
 
-  // eslint-disable-next-line max-len
-  public static isFlixPatrolTop10Location = (x: string): x is FlixPatrolTop10Location => (flixpatrolTop10Location as readonly string[]).includes(x);
+  public static isFlixPatrolTop10Location = (x: string): x is FlixPatrolTop10Location =>
+    (flixpatrolTop10Location as readonly string[]).includes(x);
 
-  // eslint-disable-next-line max-len
-  public static isFlixPatrolTop10Platform = (x: string): x is FlixPatrolTop10Platform => (flixpatrolTop10Platform as readonly string[]).includes(x);
+  public static isFlixPatrolTop10Platform = (x: string): x is FlixPatrolTop10Platform =>
+    (flixpatrolTop10Platform as readonly string[]).includes(x);
 
-  // eslint-disable-next-line max-len
-  public static isFlixPatrolPopularPlatform = (x: string): x is FlixPatrolPopularPlatform => (flixpatrolPopularPlatform as readonly string[]).includes(x);
+  public static isFlixPatrolPopularPlatform = (x: string): x is FlixPatrolPopularPlatform =>
+    (flixpatrolPopularPlatform as readonly string[]).includes(x);
 
-  // eslint-disable-next-line max-len
-  public static isFlixPatrolType = (x: string): x is FlixPatrolConfigType => (flixpatrolConfigType as readonly string[]).includes(x);
+  public static isFlixPatrolType = (x: string): x is FlixPatrolConfigType =>
+    (flixpatrolConfigType as readonly string[]).includes(x);
 
   /**
    * Get one FlixPatrol HTML page and return it as a string
@@ -132,7 +128,9 @@ export class FlixPatrol {
         logger.warn(`Retry attempt ${attempt} for ${url}: ${message}`);
       }
       // Exponential backoff: 1s, 2s, 4s
-      await new Promise((resolve) => { setTimeout(resolve, 2 ** (attempt - 1) * 1000); });
+      await new Promise((resolve) => {
+        setTimeout(resolve, 2 ** (attempt - 1) * 1000);
+      });
     }
     return null;
   }
@@ -145,16 +143,17 @@ export class FlixPatrol {
    */
   private static assertPageExists(html: string, path: string): void {
     if (isNotFoundPage(html)) {
-      throw new FlixPatrolPageNotFoundError(path, `FlixPatrol does not serve ${path} — it answered its "Page Not Found" page`);
+      throw new FlixPatrolPageNotFoundError(
+        path,
+        `FlixPatrol does not serve ${path} — it answered its "Page Not Found" page`,
+      );
     }
   }
 
-  public async getTop10Sections(
-    config: FlixPatrolTop10,
-  ): Promise<{
+  public async getTop10Sections(config: FlixPatrolTop10): Promise<{
     movies: MediaItem[];
     shows: MediaItem[];
-    rawCounts: { movies: number; shows: number; }
+    rawCounts: { movies: number; shows: number };
   }> {
     // Validate kids configuration
     if (config.kids) {
@@ -178,18 +177,14 @@ export class FlixPatrol {
     let movies: MediaItem[] = [];
     let moviesRaw: FlixPatrolMatchResult[] = [];
     if (config.type === 'movies' || config.type === 'both') {
-      moviesRaw = config.kids
-        ? parseTop10KidsPage('Movies', html)
-        : parseTop10Page('Movies', config.location, html);
+      moviesRaw = config.kids ? parseTop10KidsPage('Movies', html) : parseTop10Page('Movies', config.location, html);
       movies = await this.convertResultsToItems(moviesRaw.slice(0, config.limit));
     }
 
     let shows: MediaItem[] = [];
     let showsRaw: FlixPatrolMatchResult[] = [];
     if (config.type === 'shows' || config.type === 'both') {
-      showsRaw = config.kids
-        ? parseTop10KidsPage('TV Shows', html)
-        : parseTop10Page('TV Shows', config.location, html);
+      showsRaw = config.kids ? parseTop10KidsPage('TV Shows', html) : parseTop10Page('TV Shows', config.location, html);
       shows = await this.convertResultsToItems(showsRaw.slice(0, config.limit));
     }
 
@@ -210,7 +205,7 @@ export class FlixPatrol {
       rawCounts: {
         movies: Math.min(moviesRaw.length, config.limit),
         shows: Math.min(showsRaw.length, config.limit),
-      }
+      },
     };
   }
 
@@ -273,10 +268,7 @@ export class FlixPatrol {
     return items;
   }
 
-  public async getPopular(
-    type: FlixPatrolType,
-    config: FlixPatrolPopular,
-  ): Promise<MediaItem[]> {
+  public async getPopular(type: FlixPatrolType, config: FlixPatrolPopular): Promise<MediaItem[]> {
     const urlType = type === 'Movies' ? 'movies' : 'tv-shows';
     const path = `/popular/${urlType}/${config.platform}`;
     const html = await this.getFlixPatrolHTMLPage(path);
@@ -289,10 +281,7 @@ export class FlixPatrol {
     return this.convertResultsToItems(results);
   }
 
-  public async getMostWatched(
-    type: FlixPatrolType,
-    config: FlixPatrolMostWatched,
-  ): Promise<MediaItem[]> {
+  public async getMostWatched(type: FlixPatrolType, config: FlixPatrolMostWatched): Promise<MediaItem[]> {
     const path = buildMostWatchedPath(config, type);
     const html = await this.getFlixPatrolHTMLPage(path);
     if (html === null) {
@@ -304,12 +293,9 @@ export class FlixPatrol {
     return this.convertResultsToItems(results);
   }
 
-  public async getMostHours(
-    type: FlixPatrolType,
-    config: FlixPatrolMostHours,
-  ): Promise<MediaItem[]> {
+  public async getMostHours(type: FlixPatrolType, config: FlixPatrolMostHours): Promise<MediaItem[]> {
     const periodUrlMap: Record<string, string> = {
-      'total': '/streaming-services/most-hours-total/netflix/',
+      total: '/streaming-services/most-hours-total/netflix/',
       'first-week': '/streaming-services/most-hours-first-week/netflix/',
       'first-month': '/streaming-services/most-hours-first-month/netflix/',
     };
@@ -338,10 +324,7 @@ export class FlixPatrol {
     return html;
   }
 
-  public async getWeekly(
-    type: FlixPatrolType,
-    config: FlixPatrolWeekly,
-  ): Promise<MediaItem[]> {
+  public async getWeekly(type: FlixPatrolType, config: FlixPatrolWeekly): Promise<MediaItem[]> {
     const indexHtml = await this.getWeeklyIndexPage();
     let html = indexHtml;
     let path = WEEKLY_INDEX_PATH;

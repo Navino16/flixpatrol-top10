@@ -21,14 +21,22 @@ function completedRun(...targets: TargetSummary[]): RunSummary {
 }
 
 const okTarget: TargetSummary = {
-  id: 'disk', backend: 'floppy', listsProcessed: 1, moviesAdded: 1, showsAdded: 0, status: 'ok',
+  id: 'disk',
+  backend: 'floppy',
+  listsProcessed: 1,
+  moviesAdded: 1,
+  showsAdded: 0,
+  status: 'ok',
 };
 
 // A promise we can resolve/reject on demand to control run timing.
 function deferred<T>() {
   let resolve!: (v: T) => void;
   let reject!: (e: unknown) => void;
-  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej; });
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
   return { promise, resolve, reject };
 }
 
@@ -65,7 +73,10 @@ describe('Scheduler', () => {
     const d = deferred<RunSummary>();
     const runner = vi.fn().mockReturnValue(d.promise);
     const scheduler = new Scheduler({
-      crons: ['* * * * *'], runOnStart: false, runner, onError: vi.fn(),
+      crons: ['* * * * *'],
+      runOnStart: false,
+      runner,
+      onError: vi.fn(),
     });
     scheduler.start();
     const tick = vi.mocked(cron.schedule).mock.calls[0][1] as () => void;
@@ -79,12 +90,20 @@ describe('Scheduler', () => {
 
   it('logs the targets a run dropped, without failing the run or stopping the daemon', async () => {
     const onError = vi.fn().mockResolvedValue(undefined);
-    const runner = vi.fn().mockResolvedValue(completedRun(
-      okTarget,
-      { ...okTarget, id: 'cloud', backend: 'mdblist', status: 'aborted', error: 'Error: 401' },
-    ));
+    const runner = vi.fn().mockResolvedValue(
+      completedRun(okTarget, {
+        ...okTarget,
+        id: 'cloud',
+        backend: 'mdblist',
+        status: 'aborted',
+        error: 'Error: 401',
+      }),
+    );
     const scheduler = new Scheduler({
-      crons: ['* * * * *'], runOnStart: true, runner, onError,
+      crons: ['* * * * *'],
+      runOnStart: true,
+      runner,
+      onError,
     });
     scheduler.start();
     await new Promise((r) => setTimeout(r, 0));
@@ -109,7 +128,10 @@ describe('Scheduler', () => {
     const onError = vi.fn().mockResolvedValue(undefined);
     const runner = vi.fn().mockRejectedValue(new Error('boom'));
     const scheduler = new Scheduler({
-      crons: ['* * * * *'], runOnStart: true, runner, onError,
+      crons: ['* * * * *'],
+      runOnStart: true,
+      runner,
+      onError,
     });
     scheduler.start();
     await new Promise((r) => setTimeout(r, 0));
@@ -125,15 +147,16 @@ describe('Scheduler', () => {
     const onError = vi.fn().mockRejectedValue(new Error('onError boom'));
     const runner = vi.fn().mockRejectedValue(new Error('runner boom'));
     const scheduler = new Scheduler({
-      crons: ['* * * * *'], runOnStart: true, runner, onError,
+      crons: ['* * * * *'],
+      runOnStart: true,
+      runner,
+      onError,
     });
     // start() must not throw and must not produce an unhandled rejection.
     expect(() => scheduler.start()).not.toThrow();
     await new Promise((r) => setTimeout(r, 0));
     expect(onError).toHaveBeenCalledWith(expect.any(Error));
-    expect(vi.mocked(logger.error)).toHaveBeenCalledWith(
-      expect.stringContaining('onError handler itself failed'),
-    );
+    expect(vi.mocked(logger.error)).toHaveBeenCalledWith(expect.stringContaining('onError handler itself failed'));
     // A later cron trigger still invokes runner again (daemon survived both rejections).
     const tick = vi.mocked(cron.schedule).mock.calls[0][1] as () => void;
     tick();
@@ -155,7 +178,10 @@ describe('Scheduler', () => {
     const task = { stop: vi.fn() };
     vi.mocked(cron.schedule).mockReturnValue(task as never);
     const scheduler = new Scheduler({
-      crons: ['* * * * *'], runOnStart: true, runner, onError: vi.fn(),
+      crons: ['* * * * *'],
+      runOnStart: true,
+      runner,
+      onError: vi.fn(),
     });
     scheduler.start();
     await Promise.resolve();
@@ -165,7 +191,9 @@ describe('Scheduler', () => {
 
     // stop() must stay pending until the in-flight run settles.
     let stopSettled = false;
-    void stopPromise.then(() => { stopSettled = true; });
+    void stopPromise.then(() => {
+      stopSettled = true;
+    });
     await new Promise((r) => setTimeout(r, 0));
     expect(stopSettled).toBe(false);
     expect(runSettled).toBe(false);

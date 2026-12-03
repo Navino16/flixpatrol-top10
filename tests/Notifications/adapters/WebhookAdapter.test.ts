@@ -42,9 +42,16 @@ describe('WebhookAdapter', () => {
       body: 'finished',
       timestamp: '2026-06-26T10:00:00.000Z',
       summary: {
-        targets: [{
-          id: 'main', backend: 'mdblist', listsProcessed: 5, moviesAdded: 100, showsAdded: 50, status: 'ok',
-        }],
+        targets: [
+          {
+            id: 'main',
+            backend: 'mdblist',
+            listsProcessed: 5,
+            moviesAdded: 100,
+            showsAdded: 50,
+            status: 'ok',
+          },
+        ],
         durationMs: 12000,
         deadPaths: [],
       },
@@ -52,9 +59,16 @@ describe('WebhookAdapter', () => {
     const init = fetchMock.mock.calls[0][1];
     const sentBody = JSON.parse(init.body as string);
     expect(sentBody.summary).toEqual({
-      targets: [{
-        id: 'main', backend: 'mdblist', listsProcessed: 5, moviesAdded: 100, showsAdded: 50, status: 'ok',
-      }],
+      targets: [
+        {
+          id: 'main',
+          backend: 'mdblist',
+          listsProcessed: 5,
+          moviesAdded: 100,
+          showsAdded: 50,
+          status: 'ok',
+        },
+      ],
       durationMs: 12000,
       deadPaths: [],
     });
@@ -107,7 +121,7 @@ describe('WebhookAdapter', () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
     const adapter = new WebhookAdapter({ type: 'webhook', url: 'https://example.com/hook' });
     await expect(
-      adapter.notify('run_start', { title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z' })
+      adapter.notify('run_start', { title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z' }),
     ).resolves.toBeUndefined();
   });
 
@@ -115,7 +129,7 @@ describe('WebhookAdapter', () => {
     fetchMock.mockRejectedValueOnce(new Error('ECONNREFUSED'));
     const adapter = new WebhookAdapter({ type: 'webhook', url: 'https://example.com/hook' });
     await expect(
-      adapter.notify('run_start', { title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z' })
+      adapter.notify('run_start', { title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z' }),
     ).resolves.toBeUndefined();
   });
 
@@ -130,7 +144,9 @@ describe('WebhookAdapter', () => {
     });
     const adapter = new WebhookAdapter({ type: 'webhook', url: 'https://example.com/hook' });
     const promise = adapter.notify('run_start', {
-      title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z',
+      title: 't',
+      body: 'b',
+      timestamp: '2026-06-26T10:00:00.000Z',
     });
     await vi.advanceTimersByTimeAsync(5001);
     await expect(promise).resolves.toBeUndefined();

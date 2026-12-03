@@ -1,6 +1,4 @@
-import {
-  describe, it, expect, vi, beforeEach,
-} from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 /**
  * One in-memory store per `basePath`, shared like the real library shares a directory, so
@@ -17,7 +15,9 @@ vi.mock('file-system-cache', () => ({
     const store = stores.get(basePath) as Map<string, unknown>;
     return {
       get: async (key: string, fallback: unknown = null) => (store.has(key) ? store.get(key) : fallback),
-      set: async (key: string, value: unknown) => { store.set(key, value); },
+      set: async (key: string, value: unknown) => {
+        store.set(key, value);
+      },
     };
   },
   FileSystemCache: class MockFileSystemCache {},
@@ -34,13 +34,14 @@ describe('ResolutionCache', () => {
   });
 
   it('namespaces the cache directory per backend and target id', () => {
-    // eslint-disable-next-line no-new
     new ResolutionCache(enabled, 'floppy', 'main');
-    expect(cacheCalls).toContainEqual(expect.objectContaining({
-      basePath: './config/.cache/resolution-floppy-main',
-      ns: 'flixpatrol-resolution-floppy-main',
-      ttl: 604800,
-    }));
+    expect(cacheCalls).toContainEqual(
+      expect.objectContaining({
+        basePath: './config/.cache/resolution-floppy-main',
+        ns: 'flixpatrol-resolution-floppy-main',
+        ttl: 604800,
+      }),
+    );
   });
 
   it('keeps two targets of the same backend in separate namespaces', async () => {
@@ -51,9 +52,7 @@ describe('ResolutionCache', () => {
     await first.set(item, 'movie', 'tmdb:438631');
 
     expect(await second.get(item, 'movie')).toBeNull();
-    expect(cacheCalls).toContainEqual(
-      expect.objectContaining({ basePath: './config/.cache/resolution-floppy-perso' }),
-    );
+    expect(cacheCalls).toContainEqual(expect.objectContaining({ basePath: './config/.cache/resolution-floppy-perso' }));
     expect(cacheCalls).toContainEqual(
       expect.objectContaining({ basePath: './config/.cache/resolution-floppy-famille' }),
     );

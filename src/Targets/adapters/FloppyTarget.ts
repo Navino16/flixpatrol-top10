@@ -1,13 +1,9 @@
 import { FloppyError, logger, Utils } from '../../Utils';
 import type { CacheOptions, FloppyOptions } from '../../types';
-import type {
-  ListContent, ListPrivacy, ListTarget, MediaItem, MediaKind, TargetBackend,
-} from '../ListTarget';
+import type { ListContent, ListPrivacy, ListTarget, MediaItem, MediaKind, TargetBackend } from '../ListTarget';
 import { MEDIA_KINDS } from '../ListTarget';
 import { ResolutionCache } from '../ResolutionCache';
-import {
-  detailOf, isRecord, isUnsearchable, readPayload,
-} from '../http';
+import { detailOf, isRecord, isUnsearchable, readPayload } from '../http';
 import { pickBestMatch } from '../matching';
 import { resolveSequentially, resolveThroughCache } from '../resolution';
 
@@ -167,9 +163,7 @@ export class FloppyTarget implements ListTarget {
   // The two readers below take already-concatenated entries rather than one payload,
   // because their sources are read across every page.
   private static readLists(entries: unknown[]): FloppyList[] {
-    return entries
-      .map((entry) => FloppyTarget.toList(entry))
-      .filter((entry): entry is FloppyList => entry !== null);
+    return entries.map((entry) => FloppyTarget.toList(entry)).filter((entry): entry is FloppyList => entry !== null);
   }
 
   private static readListItems(entries: unknown[]): FloppyListItem[] {
@@ -278,9 +272,10 @@ export class FloppyTarget implements ListTarget {
     } catch {
       throw new FloppyError(`Unusable pagination cursor "${next}" in a Floppy response`);
     }
-    const path = this.basePath !== '' && parsed.pathname.startsWith(`${this.basePath}/`)
-      ? parsed.pathname.slice(this.basePath.length)
-      : parsed.pathname;
+    const path =
+      this.basePath !== '' && parsed.pathname.startsWith(`${this.basePath}/`)
+        ? parsed.pathname.slice(this.basePath.length)
+        : parsed.pathname;
     return `${path}${parsed.search}`;
   }
 
@@ -312,13 +307,15 @@ export class FloppyTarget implements ListTarget {
   }
 
   public async resolveMany(items: MediaItem[], kind: MediaKind): Promise<string[]> {
-    return resolveSequentially(items, (item) => resolveThroughCache({
-      cache: this.cache,
-      backend: 'Floppy',
-      item,
-      kind,
-      search: () => this.searchId(item, kind),
-    }));
+    return resolveSequentially(items, (item) =>
+      resolveThroughCache({
+        cache: this.cache,
+        backend: 'Floppy',
+        item,
+        kind,
+        search: () => this.searchId(item, kind),
+      }),
+    );
   }
 
   /**
@@ -382,8 +379,10 @@ export class FloppyTarget implements ListTarget {
         committed = await this.findListByName(listName);
       } catch (rereadError) {
         // The re-read failing too must not bury the creation attempt that triggered it.
-        throw new FloppyError(`List creation "${listName}" failed (${reason}), and the recovery `
-          + `re-read failed too: ${(rereadError as Error).message}`);
+        throw new FloppyError(
+          `List creation "${listName}" failed (${reason}), and the recovery ` +
+            `re-read failed too: ${(rereadError as Error).message}`,
+        );
       }
       if (committed === null) throw error;
       logger.warn(`Creating "${listName}" reported ${reason}, but the list exists: reusing it`);
@@ -428,11 +427,7 @@ export class FloppyTarget implements ListTarget {
    *
    * A kind whose key is absent from `ids` is never looked at, so its items stay put.
    */
-  public async pushToList(
-    ids: ListContent,
-    listName: string,
-    privacy: ListPrivacy,
-  ): Promise<void> {
+  public async pushToList(ids: ListContent, listName: string, privacy: ListPrivacy): Promise<void> {
     // `privacy` is deliberately unused: the Floppy API exposes no way to set a list's
     // visibility.
     void privacy;
@@ -454,9 +449,7 @@ export class FloppyTarget implements ListTarget {
     // Read to exhaustion: this read decides what gets removed, so stopping at page one
     // would leave later items in place while fresh ones are added on top, growing the
     // list at every run.
-    const existingItems = FloppyTarget.readListItems(
-      await this.requestAllPages(`/api/v1/lists/${listId}/items/`),
-    );
+    const existingItems = FloppyTarget.readListItems(await this.requestAllPages(`/api/v1/lists/${listId}/items/`));
 
     for (const kind of kinds) {
       const type = FloppyTarget.mediaType(kind);

@@ -1,5 +1,10 @@
 export type {
-  ListContent, ListTarget, MediaItem, MediaKind, ListPrivacy, TargetBackend,
+  ListContent,
+  ListTarget,
+  MediaItem,
+  MediaKind,
+  ListPrivacy,
+  TargetBackend,
 } from './ListTarget';
 export { MEDIA_KINDS } from './ListTarget';
 export { isPrivate } from './privacy';

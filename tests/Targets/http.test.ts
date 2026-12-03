@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { detailOf, isRecord, readPayload } from '../../src/Targets/http';
 
-const response = (body: () => Promise<unknown>) => ({ json: body } as unknown as Response);
+const response = (body: () => Promise<unknown>) => ({ json: body }) as unknown as Response;
 
 describe('isRecord', () => {
   it('accepts plain objects and arrays', () => {
@@ -23,9 +23,13 @@ describe('readPayload', () => {
   });
 
   it('returns null when the body is not JSON, so the status can report the failure', async () => {
-    expect(await readPayload(response(async () => {
-      throw new SyntaxError('Unexpected token <');
-    }))).toBeNull();
+    expect(
+      await readPayload(
+        response(async () => {
+          throw new SyntaxError('Unexpected token <');
+        }),
+      ),
+    ).toBeNull();
   });
 });
 

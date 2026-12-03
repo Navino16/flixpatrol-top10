@@ -1,4 +1,4 @@
-import {
+import type {
   flixpatrolTop10Location,
   flixpatrolTop10Platform,
   flixpatrolPopularPlatform,

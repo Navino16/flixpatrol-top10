@@ -302,9 +302,15 @@ describe('GetAndValidateConfigs', () => {
 
       it('applies the defaults for location and language', () => {
         vi.mocked(config.has).mockReturnValue(true);
-        vi.mocked(config.get).mockReturnValue([{
-          enabled: true, platform: 'netflix', type: 'both', limit: 10, privacy: 'private',
-        }]);
+        vi.mocked(config.get).mockReturnValue([
+          {
+            enabled: true,
+            platform: 'netflix',
+            type: 'both',
+            limit: 10,
+            privacy: 'private',
+          },
+        ]);
 
         const [entry] = GetAndValidateConfigs.getFlixPatrolWeekly();
 
@@ -314,18 +320,30 @@ describe('GetAndValidateConfigs', () => {
 
       it('should throw ConfigurationError for limit > 20', () => {
         vi.mocked(config.has).mockReturnValue(true);
-        vi.mocked(config.get).mockReturnValue([{
-          enabled: true, platform: 'netflix', type: 'both', limit: 21, privacy: 'private',
-        }]);
+        vi.mocked(config.get).mockReturnValue([
+          {
+            enabled: true,
+            platform: 'netflix',
+            type: 'both',
+            limit: 21,
+            privacy: 'private',
+          },
+        ]);
 
         expect(() => GetAndValidateConfigs.getFlixPatrolWeekly()).toThrow(ConfigurationError);
       });
 
       it('should throw ConfigurationError for an unknown platform', () => {
         vi.mocked(config.has).mockReturnValue(true);
-        vi.mocked(config.get).mockReturnValue([{
-          enabled: true, platform: 'disney', type: 'both', limit: 10, privacy: 'private',
-        }]);
+        vi.mocked(config.get).mockReturnValue([
+          {
+            enabled: true,
+            platform: 'disney',
+            type: 'both',
+            limit: 10,
+            privacy: 'private',
+          },
+        ]);
 
         expect(() => GetAndValidateConfigs.getFlixPatrolWeekly()).toThrow(ConfigurationError);
       });
@@ -429,11 +447,15 @@ describe('GetAndValidateConfigs', () => {
       it('returns a valid enabled schedule', () => {
         vi.mocked(config.has).mockReturnValue(true);
         vi.mocked(config.get).mockReturnValue({
-          enabled: true, crons: ['0 6 * * *', '0 18 * * *'], runOnStart: true,
+          enabled: true,
+          crons: ['0 6 * * *', '0 18 * * *'],
+          runOnStart: true,
         });
         const result = GetAndValidateConfigs.getScheduleOptions();
         expect(result).toEqual({
-          enabled: true, crons: ['0 6 * * *', '0 18 * * *'], runOnStart: true,
+          enabled: true,
+          crons: ['0 6 * * *', '0 18 * * *'],
+          runOnStart: true,
         });
       });
 
@@ -446,8 +468,7 @@ describe('GetAndValidateConfigs', () => {
       it('throws when a cron expression is invalid', () => {
         vi.mocked(config.has).mockReturnValue(true);
         vi.mocked(config.get).mockReturnValue({ enabled: true, crons: ['not a cron'] });
-        expect(() => GetAndValidateConfigs.getScheduleOptions())
-          .toThrow(/invalid cron expression/i);
+        expect(() => GetAndValidateConfigs.getScheduleOptions()).toThrow(/invalid cron expression/i);
       });
     });
 
@@ -468,11 +489,16 @@ describe('GetAndValidateConfigs', () => {
       it('returns a valid enabled configuration', () => {
         vi.mocked(config.has).mockReturnValue(true);
         vi.mocked(config.get).mockReturnValue({
-          enabled: true, url: 'http://localhost:8191/v1', maxTimeout: 90000,
+          enabled: true,
+          url: 'http://localhost:8191/v1',
+          maxTimeout: 90000,
         });
         const result = GetAndValidateConfigs.getFlareSolverrOptions();
         expect(result).toEqual({
-          enabled: true, url: 'http://localhost:8191/v1', maxTimeout: 90000, disableMedia: false,
+          enabled: true,
+          url: 'http://localhost:8191/v1',
+          maxTimeout: 90000,
+          disableMedia: false,
         });
       });
 
@@ -493,7 +519,9 @@ describe('GetAndValidateConfigs', () => {
       it('carries disableMedia through when set', () => {
         vi.mocked(config.has).mockReturnValue(true);
         vi.mocked(config.get).mockReturnValue({
-          enabled: true, url: 'http://localhost:8191/v1', disableMedia: true,
+          enabled: true,
+          url: 'http://localhost:8191/v1',
+          disableMedia: true,
         });
         const result = GetAndValidateConfigs.getFlareSolverrOptions();
         expect(result.disableMedia).toBe(true);
@@ -563,7 +591,9 @@ describe('GetAndValidateConfigs', () => {
         } catch (err) {
           error = err;
         }
-        const notifier = NotificationManager.fromConfig({ error: [{ type: 'webhook', url: 'https://hook.example.com/x' }] });
+        const notifier = NotificationManager.fromConfig({
+          error: [{ type: 'webhook', url: 'https://hook.example.com/x' }],
+        });
         await notifier.dispatch('error', { title: 'run failed', body: formatErrorBody(error), timestamp: 'now' });
         vi.unstubAllGlobals();
 
@@ -586,9 +616,7 @@ describe('GetAndValidateConfigs', () => {
       it('accepts a valid Targets array', () => {
         givenConfig({ Targets: [{ id: 'main', type: 'mdblist', apiKey: 'key' }] });
 
-        expect(GetAndValidateConfigs.getTargetsOptions()).toEqual([
-          { id: 'main', type: 'mdblist', apiKey: 'key' },
-        ]);
+        expect(GetAndValidateConfigs.getTargetsOptions()).toEqual([{ id: 'main', type: 'mdblist', apiKey: 'key' }]);
       });
     });
 
@@ -694,7 +722,10 @@ describe('GetAndValidateConfigs', () => {
         it('names the removed trakt backend and offers both surviving backends when Target.type is "trakt"', () => {
           useConfig({
             Target: {
-              type: 'trakt', saveFile: './config/.trakt', clientId: 'my-id', clientSecret: 'my-secret',
+              type: 'trakt',
+              saveFile: './config/.trakt',
+              clientId: 'my-id',
+              clientSecret: 'my-secret',
             },
           });
 
@@ -796,7 +827,7 @@ describe('GetAndValidateConfigs', () => {
           expect(message).not.toContain('"id": "main"');
         });
 
-        it('derives a free id when the trakt entry\'s own id collides with another entry', () => {
+        it("derives a free id when the trakt entry's own id collides with another entry", () => {
           useConfig({
             Targets: [
               { id: 'main', type: 'mdblist', apiKey: 'key' },
@@ -964,18 +995,20 @@ describe('GetAndValidateConfigs', () => {
       } as const;
 
       /** Builds all five list blocks, only FlixPatrolTop10 being populated by default. */
-      const listsWith = (privacies: string[], block = 'FlixPatrolTop10') => ({
-        ...emptyLists,
-        [block]: privacies.map(listEntry),
-      } as Parameters<typeof GetAndValidateConfigs.checkTargetCompatibility>[1]);
+      const listsWith = (privacies: string[], block = 'FlixPatrolTop10') =>
+        ({
+          ...emptyLists,
+          [block]: privacies.map(listEntry),
+        }) as Parameters<typeof GetAndValidateConfigs.checkTargetCompatibility>[1];
 
       const mdblist = { id: 'main', type: 'mdblist', apiKey: 'key' } as const;
       const floppy = { id: 'main', type: 'floppy', url: 'http://floppy:8000', apiKey: 'token' } as const;
       const floppyBackup = { id: 'backup', type: 'floppy', url: 'http://floppy2:8000', apiKey: 'token2' } as const;
 
       it('accepts private and public on every backend', () => {
-        expect(() => GetAndValidateConfigs.checkTargetCompatibility([mdblist], listsWith(['private', 'public'])))
-          .not.toThrow();
+        expect(() =>
+          GetAndValidateConfigs.checkTargetCompatibility([mdblist], listsWith(['private', 'public'])),
+        ).not.toThrow();
       });
 
       it('warns exactly once on floppy, whatever the number of list entries', () => {
@@ -1108,7 +1141,11 @@ describe('GetAndValidateConfigs', () => {
 
   describe('getFlixPatrolMostWatched — schema', () => {
     const base = {
-      enabled: true, privacy: 'private', limit: 50, type: 'movies', year: 2024,
+      enabled: true,
+      privacy: 'private',
+      limit: 50,
+      type: 'movies',
+      year: 2024,
     };
 
     it('accepts a genre valid for the requested type', () => {
@@ -1175,25 +1212,26 @@ describe('GetAndValidateConfigs', () => {
 
   describe('getFlixPatrolMostWatched — migration', () => {
     const base = {
-      enabled: true, privacy: 'private', limit: 50, type: 'movies', year: 2024,
+      enabled: true,
+      privacy: 'private',
+      limit: 50,
+      type: 'movies',
+      year: 2024,
     };
 
     it('refuses to start when orderByViews is still present', () => {
       vi.mocked(config.get).mockReturnValue([{ ...base, orderByViews: true }]);
-      expect(() => GetAndValidateConfigs.getFlixPatrolMostWatched())
-        .toThrow(/orderByViews/);
+      expect(() => GetAndValidateConfigs.getFlixPatrolMostWatched()).toThrow(/orderByViews/);
     });
 
     it('refuses it even when set to false, since the key is what is obsolete', () => {
       vi.mocked(config.get).mockReturnValue([{ ...base, orderByViews: false }]);
-      expect(() => GetAndValidateConfigs.getFlixPatrolMostWatched())
-        .toThrow(ConfigurationError);
+      expect(() => GetAndValidateConfigs.getFlixPatrolMostWatched()).toThrow(ConfigurationError);
     });
 
     it('names the offending entry by index', () => {
       vi.mocked(config.get).mockReturnValue([base, { ...base, orderByViews: true }]);
-      expect(() => GetAndValidateConfigs.getFlixPatrolMostWatched())
-        .toThrow(/FlixPatrolMostWatched\[1\]/);
+      expect(() => GetAndValidateConfigs.getFlixPatrolMostWatched()).toThrow(/FlixPatrolMostWatched\[1\]/);
     });
 
     it('stays silent on a clean config', () => {

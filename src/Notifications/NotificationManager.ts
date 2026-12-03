@@ -31,8 +31,10 @@ export function formatTargetSummary(target: TargetSummary): string {
   if (target.status === 'aborted') {
     return `${head}: aborted — ${target.error ?? 'unknown error'}`;
   }
-  return `${head}: ${countOf(target.listsProcessed, 'list')}, ${countOf(target.moviesAdded, 'movie')}, `
-    + countOf(target.showsAdded, 'show');
+  return (
+    `${head}: ${countOf(target.listsProcessed, 'list')}, ${countOf(target.moviesAdded, 'movie')}, ` +
+    countOf(target.showsAdded, 'show')
+  );
 }
 
 /**
@@ -49,17 +51,19 @@ export function formatRunSummary(summary: RunSummary): string {
 
 function buildAdapter(destination: Destination): Notifier {
   switch (destination.type) {
-    case 'webhook': return new WebhookAdapter(destination);
-    case 'gotify': return new GotifyAdapter(destination);
-    case 'ntfy': return new NtfyAdapter(destination);
-    case 'apprise': return new AppriseAdapter(destination);
+    case 'webhook':
+      return new WebhookAdapter(destination);
+    case 'gotify':
+      return new GotifyAdapter(destination);
+    case 'ntfy':
+      return new NtfyAdapter(destination);
+    case 'apprise':
+      return new AppriseAdapter(destination);
   }
 }
 
 export class NotificationManager {
-  private constructor(
-    private readonly adapters: Partial<Record<NotificationEvent, Notifier[]>>,
-  ) {}
+  private constructor(private readonly adapters: Partial<Record<NotificationEvent, Notifier[]>>) {}
 
   static fromConfig(config: NotificationsConfig): NotificationManager {
     const adapters: Partial<Record<NotificationEvent, Notifier[]>> = {};
@@ -81,7 +85,7 @@ export class NotificationManager {
         logger.warn(`NotificationManager: adapter for "${event}" threw: ${(err as Error).message}`);
       }),
     );
-    let timerId: ReturnType<typeof setTimeout>;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
     const cap = new Promise<void>((resolve) => {
       timerId = setTimeout(() => {
         logger.warn(`NotificationManager: dispatch for "${event}" hit the ${DISPATCH_TIMEOUT_MS}ms cap`);
@@ -89,6 +93,6 @@ export class NotificationManager {
       }, DISPATCH_TIMEOUT_MS);
     });
     await Promise.race([Promise.allSettled(sends).then(() => undefined), cap]);
-    clearTimeout(timerId!);
+    clearTimeout(timerId);
   }
 }
