@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  parsePackageInfo,
-  getPackageInfo,
-  DEFAULT_PACKAGE_INFO,
-} from '../../src/Utils/getPackageInfo';
+import { parsePackageInfo, getPackageInfo, DEFAULT_PACKAGE_INFO } from '../../src/Utils/getPackageInfo';
 
 describe('parsePackageInfo', () => {
   it('returns both fields when present and non-empty', () => {

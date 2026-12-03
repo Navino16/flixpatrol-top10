@@ -41,11 +41,9 @@ describe('NotificationManager', () => {
     await manager.dispatch('run_end', payload);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     const urls = fetchMock.mock.calls.map((c) => c[0]);
-    expect(urls).toEqual(expect.arrayContaining([
-      'https://a.example.com/hook',
-      'https://gotify.example.com/message',
-      'https://ntfy.sh',
-    ]));
+    expect(urls).toEqual(
+      expect.arrayContaining(['https://a.example.com/hook', 'https://gotify.example.com/message', 'https://ntfy.sh']),
+    );
   });
 
   it('does not call destinations attached to other events', async () => {
@@ -60,9 +58,7 @@ describe('NotificationManager', () => {
 
   it('continues dispatching to others if one adapter throws', async () => {
     // First call rejects, second succeeds
-    fetchMock
-      .mockRejectedValueOnce(new Error('boom'))
-      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+    fetchMock.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce(new Response(null, { status: 200 }));
     const manager = NotificationManager.fromConfig({
       error: [
         { type: 'webhook', url: 'https://will-fail.example.com' },
@@ -76,13 +72,20 @@ describe('NotificationManager', () => {
   it('dispatch resolves within the 6-second cap even if an adapter never returns', async () => {
     vi.useFakeTimers();
     // Adapter that never resolves
-    fetchMock.mockImplementation(() => new Promise(() => { /* hang */ }));
+    fetchMock.mockImplementation(
+      () =>
+        new Promise(() => {
+          /* hang */
+        }),
+    );
     const manager = NotificationManager.fromConfig({
       run_start: [{ type: 'webhook', url: 'https://hang.example.com' }],
     });
     const promise = manager.dispatch('run_start', payload);
     let resolved = false;
-    promise.then(() => { resolved = true; });
+    promise.then(() => {
+      resolved = true;
+    });
     await vi.advanceTimersByTimeAsync(5999);
     expect(resolved).toBe(false);
     await vi.advanceTimersByTimeAsync(2);
@@ -93,9 +96,7 @@ describe('NotificationManager', () => {
 
   it('instantiates each adapter type correctly from config', async () => {
     const manager = NotificationManager.fromConfig({
-      run_end: [
-        { type: 'apprise', url: 'http://apprise:8000', key: 'flix' },
-      ],
+      run_end: [{ type: 'apprise', url: 'http://apprise:8000', key: 'flix' }],
     });
     await manager.dispatch('run_end', payload);
     expect(fetchMock.mock.calls[0][0]).toBe('http://apprise:8000/notify/flix');
@@ -110,8 +111,13 @@ describe('formatRunSummary', () => {
       targets: [
         { id: 'disk', backend: 'floppy', listsProcessed: 3, moviesAdded: 30, showsAdded: 30, status: 'ok' },
         {
-          id: 'cloud', backend: 'mdblist', listsProcessed: 1, moviesAdded: 10, showsAdded: 0,
-          status: 'aborted', error: 'rate limited',
+          id: 'cloud',
+          backend: 'mdblist',
+          listsProcessed: 1,
+          moviesAdded: 10,
+          showsAdded: 0,
+          status: 'aborted',
+          error: 'rate limited',
         },
       ],
     });
@@ -124,9 +130,7 @@ describe('formatRunSummary', () => {
     const body = formatRunSummary({
       durationMs: 61_400,
       deadPaths: ['/top10/hulu/russia', '/hours/netflix/'],
-      targets: [
-        { id: 'disk', backend: 'floppy', listsProcessed: 2, moviesAdded: 5, showsAdded: 4, status: 'ok' },
-      ],
+      targets: [{ id: 'disk', backend: 'floppy', listsProcessed: 2, moviesAdded: 5, showsAdded: 4, status: 'ok' }],
     });
 
     expect(body.split('\n')).toEqual([
@@ -140,7 +144,9 @@ describe('formatRunSummary', () => {
     const body = formatRunSummary({
       durationMs: 0,
       deadPaths: [],
-      targets: [{ id: 'cloud', backend: 'mdblist', listsProcessed: 0, moviesAdded: 0, showsAdded: 0, status: 'aborted' }],
+      targets: [
+        { id: 'cloud', backend: 'mdblist', listsProcessed: 0, moviesAdded: 0, showsAdded: 0, status: 'aborted' },
+      ],
     });
 
     expect(body).toBe('cloud (mdblist): aborted — unknown error\nDuration: 0s');

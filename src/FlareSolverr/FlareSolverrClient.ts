@@ -51,7 +51,7 @@ export class FlareSolverrClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    return await res.json() as FlareSolverrEnvelope;
+    return (await res.json()) as FlareSolverrEnvelope;
   }
 
   /**
@@ -77,14 +77,10 @@ export class FlareSolverrClient {
     try {
       envelope = await this.command({ cmd: 'sessions.create', session: SESSION_NAME });
     } catch (err) {
-      throw new FlareSolverrError(
-        `sessions.create failed at ${this.endpoint}: ${FlareSolverrClient.formatError(err)}`,
-      );
+      throw new FlareSolverrError(`sessions.create failed at ${this.endpoint}: ${FlareSolverrClient.formatError(err)}`);
     }
     if (envelope.status !== 'ok') {
-      throw new FlareSolverrError(
-        `sessions.create failed at ${this.endpoint}: ${envelope.message ?? envelope.status}`,
-      );
+      throw new FlareSolverrError(`sessions.create failed at ${this.endpoint}: ${envelope.message ?? envelope.status}`);
     }
     this.sessionId = envelope.session ?? SESSION_NAME;
     logger.info(`FlareSolverr session ready (${this.sessionId})`);
@@ -116,7 +112,7 @@ export class FlareSolverrClient {
             return null;
           }
           logger.warn(`Retry attempt ${attempt} for ${url}: ${reason}`);
-        } else if (!envelope.solution || envelope.solution.status !== 200) {
+        } else if (envelope.solution?.status !== 200) {
           const solutionStatus = envelope.solution?.status;
           const retryable = solutionStatus !== undefined && RETRY_STATUS_CODES.has(solutionStatus);
           if (!retryable || attempt === MAX_RETRIES) {
@@ -140,7 +136,9 @@ export class FlareSolverrClient {
         logger.warn(`Retry attempt ${attempt} for ${url}: ${FlareSolverrClient.formatError(err)}`);
       }
       // Exponential backoff: 1s, 2s, 4s
-      await new Promise((resolve) => { setTimeout(resolve, 2 ** (attempt - 1) * 1000); });
+      await new Promise((resolve) => {
+        setTimeout(resolve, 2 ** (attempt - 1) * 1000);
+      });
     }
     return null;
   }

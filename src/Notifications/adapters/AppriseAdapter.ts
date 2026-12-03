@@ -1,10 +1,6 @@
 import { postJsonWithTimeout } from '../http';
 import type { Notifier } from '../Notifier';
-import type {
-  NotificationEvent,
-  NotificationPayload,
-  AppriseDestination,
-} from '../types';
+import type { NotificationEvent, NotificationPayload, AppriseDestination } from '../types';
 
 const APPRISE_TYPE: Record<NotificationEvent, 'info' | 'success' | 'failure'> = {
   run_start: 'info',

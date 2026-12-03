@@ -1,5 +1,5 @@
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 const ENV_FILE = '.env.e2e';
@@ -24,7 +24,10 @@ function readEnvFile(): Record<string, string> {
     if (separator === -1) continue;
     const key = trimmed.slice(0, separator).trim();
     // Strip surrounding quotes so both `KEY=value` and `KEY="value"` work.
-    const value = trimmed.slice(separator + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
+    const value = trimmed
+      .slice(separator + 1)
+      .trim()
+      .replace(/^(['"])(.*)\1$/, '$2');
     if (key.length > 0 && process.env[key] === undefined) entries[key] = value;
   }
   return entries;

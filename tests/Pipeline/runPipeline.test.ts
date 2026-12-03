@@ -32,8 +32,17 @@ const h = vi.hoisted(() => {
 });
 
 const {
-  pushToList, connect, resolveMany, getTop10Sections, getPopular, getMostWatched, getMostHours,
-  getWeekly, createSession, destroySession, target,
+  pushToList,
+  connect,
+  resolveMany,
+  getTop10Sections,
+  getPopular,
+  getMostWatched,
+  getMostHours,
+  getWeekly,
+  createSession,
+  destroySession,
+  target,
 } = h;
 
 vi.mock('../../src/Flixpatrol', () => ({
@@ -98,20 +107,22 @@ function infoShapes(): string[] {
 }
 
 /** Payload of the most recent `event` notification. */
-function lastPayload(
-  dispatch: RunPipelineDeps['dispatch'],
-  event: string,
-): { title: string; body: string } {
-  const calls = (dispatch as unknown as ReturnType<typeof vi.fn>).mock.calls
-    .filter((c) => c[0] === event);
+function lastPayload(dispatch: RunPipelineDeps['dispatch'], event: string): { title: string; body: string } {
+  const calls = (dispatch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter((c) => c[0] === event);
   const payload = calls[calls.length - 1][1] as { title: string; body: string };
   return payload;
 }
 
-const top10Config = [{
-  platform: 'netflix', location: 'world', fallback: false,
-  privacy: 'private', limit: 10, type: 'both',
-}] as unknown as RunPipelineDeps['flixPatrolTop10'];
+const top10Config = [
+  {
+    platform: 'netflix',
+    location: 'world',
+    fallback: false,
+    privacy: 'private',
+    limit: 10,
+    type: 'both',
+  },
+] as unknown as RunPipelineDeps['flixPatrolTop10'];
 
 function baseDeps(overrides: Partial<RunPipelineDeps> = {}): RunPipelineDeps {
   return {
@@ -134,9 +145,7 @@ function baseDeps(overrides: Partial<RunPipelineDeps> = {}): RunPipelineDeps {
 // Every scraped item resolves, keeping a 1:1 mapping between scraped items and
 // pushed ids for the tests that do not care about resolution losses.
 function resolveAll(): void {
-  resolveMany.mockImplementation(
-    (items: MediaItem[]) => Promise.resolve(items.map((_, i) => `id-${i}`)),
-  );
+  resolveMany.mockImplementation((items: MediaItem[]) => Promise.resolve(items.map((_, i) => `id-${i}`)));
 }
 
 const oneItem: MediaItem[] = [{ title: 'Inception', year: 2010 }];
@@ -148,44 +157,61 @@ function fakeTarget(id: string, backend: 'floppy' | 'mdblist') {
     requiresInteractiveAuth: false,
     isAuthenticated: vi.fn().mockReturnValue(true),
     connect: vi.fn().mockResolvedValue(undefined),
-    resolveMany: vi.fn().mockImplementation(
-      (items: MediaItem[]) => Promise.resolve(items.map((_, i) => `id-${i}`)),
-    ),
+    resolveMany: vi.fn().mockImplementation((items: MediaItem[]) => Promise.resolve(items.map((_, i) => `id-${i}`))),
     pushToList: vi.fn().mockResolvedValue(undefined),
   };
 }
 
-function popularConfig(
-  overrides: Record<string, unknown> = {},
-): RunPipelineDeps['flixPatrolPopulars'] {
-  return [{
-    platform: 'wikipedia', privacy: 'private', limit: 10, type: 'both', ...overrides,
-  }] as unknown as RunPipelineDeps['flixPatrolPopulars'];
+function popularConfig(overrides: Record<string, unknown> = {}): RunPipelineDeps['flixPatrolPopulars'] {
+  return [
+    {
+      platform: 'wikipedia',
+      privacy: 'private',
+      limit: 10,
+      type: 'both',
+      ...overrides,
+    },
+  ] as unknown as RunPipelineDeps['flixPatrolPopulars'];
 }
 
-function mostWatchedConfig(
-  overrides: Record<string, unknown> = {},
-): RunPipelineDeps['flixPatrolMostWatched'] {
-  return [{
-    enabled: true, privacy: 'private', limit: 10, type: 'both', year: 2024, ...overrides,
-  }] as unknown as RunPipelineDeps['flixPatrolMostWatched'];
+function mostWatchedConfig(overrides: Record<string, unknown> = {}): RunPipelineDeps['flixPatrolMostWatched'] {
+  return [
+    {
+      enabled: true,
+      privacy: 'private',
+      limit: 10,
+      type: 'both',
+      year: 2024,
+      ...overrides,
+    },
+  ] as unknown as RunPipelineDeps['flixPatrolMostWatched'];
 }
 
-function mostHoursConfig(
-  overrides: Record<string, unknown> = {},
-): RunPipelineDeps['flixPatrolMostHours'] {
-  return [{
-    enabled: true, privacy: 'private', limit: 10, type: 'both', period: 'total', language: 'all', ...overrides,
-  }] as unknown as RunPipelineDeps['flixPatrolMostHours'];
+function mostHoursConfig(overrides: Record<string, unknown> = {}): RunPipelineDeps['flixPatrolMostHours'] {
+  return [
+    {
+      enabled: true,
+      privacy: 'private',
+      limit: 10,
+      type: 'both',
+      period: 'total',
+      language: 'all',
+      ...overrides,
+    },
+  ] as unknown as RunPipelineDeps['flixPatrolMostHours'];
 }
 
 const weeklyEntry = {
-  enabled: true, privacy: 'private', limit: 10, type: 'both', platform: 'netflix', location: 'world', language: 'all',
+  enabled: true,
+  privacy: 'private',
+  limit: 10,
+  type: 'both',
+  platform: 'netflix',
+  location: 'world',
+  language: 'all',
 };
 
-function weeklyConfig(
-  overrides: Record<string, unknown> = {},
-): RunPipelineDeps['flixPatrolWeekly'] {
+function weeklyConfig(overrides: Record<string, unknown> = {}): RunPipelineDeps['flixPatrolWeekly'] {
   return [{ ...weeklyEntry, ...overrides }] as unknown as RunPipelineDeps['flixPatrolWeekly'];
 }
 
@@ -204,8 +230,14 @@ beforeEach(() => {
 describe('runPipeline abort checkpoint', () => {
   it('stops before the next list write when the signal is already aborted', async () => {
     getTop10Sections.mockResolvedValue({
-      movies: [{ title: 'A', year: 2000 }, { title: 'B', year: 2001 }],
-      shows: [{ title: 'C', year: 2002 }, { title: 'D', year: 2003 }],
+      movies: [
+        { title: 'A', year: 2000 },
+        { title: 'B', year: 2001 },
+      ],
+      shows: [
+        { title: 'C', year: 2002 },
+        { title: 'D', year: 2003 },
+      ],
       rawCounts: { movies: 2, shows: 2 },
     });
     const controller = new AbortController();
@@ -213,30 +245,42 @@ describe('runPipeline abort checkpoint', () => {
     const deps = baseDeps({ flixPatrolTop10: top10Config, signal: controller.signal });
     await runPipeline(deps);
     expect(pushToList).not.toHaveBeenCalled();
-    expect(deps.dispatch).toHaveBeenCalledWith('error', expect.objectContaining({
-      title: expect.stringContaining('run interrupted'),
-    }));
+    expect(deps.dispatch).toHaveBeenCalledWith(
+      'error',
+      expect.objectContaining({
+        title: expect.stringContaining('run interrupted'),
+      }),
+    );
   });
 
   it('performs writes when the signal is not aborted', async () => {
     getTop10Sections.mockResolvedValue({
-      movies: [{ title: 'A', year: 2000 }, { title: 'B', year: 2001 }],
+      movies: [
+        { title: 'A', year: 2000 },
+        { title: 'B', year: 2001 },
+      ],
       shows: [],
       rawCounts: { movies: 2, shows: 0 },
     });
     const deps = baseDeps({ flixPatrolTop10: top10Config });
     await runPipeline(deps);
     expect(pushToList).toHaveBeenCalledTimes(1);
-    expect(deps.dispatch).not.toHaveBeenCalledWith('error', expect.objectContaining({
-      title: expect.stringContaining('run interrupted'),
-    }));
+    expect(deps.dispatch).not.toHaveBeenCalledWith(
+      'error',
+      expect.objectContaining({
+        title: expect.stringContaining('run interrupted'),
+      }),
+    );
   });
 });
 
 describe('runPipeline target wiring', () => {
   beforeEach(() => {
     getTop10Sections.mockResolvedValue({
-      movies: [{ title: 'Inception', year: 2010 }, { title: 'Fight Club', year: 1999 }],
+      movies: [
+        { title: 'Inception', year: 2010 },
+        { title: 'Fight Club', year: 1999 },
+      ],
       shows: [],
       rawCounts: { movies: 2, shows: 0 },
     });
@@ -252,7 +296,10 @@ describe('runPipeline target wiring', () => {
     resolveMany.mockResolvedValueOnce(['1', '2']);
     await runPipeline(baseDeps({ flixPatrolTop10: top10Config }));
     expect(resolveMany).toHaveBeenCalledWith(
-      [{ title: 'Inception', year: 2010 }, { title: 'Fight Club', year: 1999 }],
+      [
+        { title: 'Inception', year: 2010 },
+        { title: 'Fight Club', year: 1999 },
+      ],
       'movie',
     );
     expect(pushToList).toHaveBeenCalledWith({ movie: ['1', '2'] }, expect.any(String), expect.any(String));
@@ -278,7 +325,10 @@ describe('runPipeline target wiring', () => {
 
   it('reports scraping losses separately from resolution losses', async () => {
     getTop10Sections.mockResolvedValue({
-      movies: [{ title: 'Inception', year: 2010 }, { title: 'Fight Club', year: 1999 }],
+      movies: [
+        { title: 'Inception', year: 2010 },
+        { title: 'Fight Club', year: 1999 },
+      ],
       shows: [],
       rawCounts: { movies: 4, shows: 0 },
     });
@@ -327,7 +377,9 @@ describe('runPipeline target wiring', () => {
   // entirely, so neither a write nor a warning happens.
   it('does not warn about resolution when the scrape itself returned nothing', async () => {
     getTop10Sections.mockResolvedValue({
-      movies: [], shows: [], rawCounts: { movies: 0, shows: 0 },
+      movies: [],
+      shows: [],
+      rawCounts: { movies: 0, shows: 0 },
     });
     await runPipeline(baseDeps({ flixPatrolTop10: top10Config }));
     expect(resolveMany).not.toHaveBeenCalled();
@@ -354,17 +406,21 @@ describe('runPipeline FlareSolverr lifecycle', () => {
   });
 
   it('does not create a session when disabled', async () => {
-    await runPipeline(baseDeps({
-      flareSolverrOptions: { enabled: false, maxTimeout: 60000, disableMedia: false },
-    }));
+    await runPipeline(
+      baseDeps({
+        flareSolverrOptions: { enabled: false, maxTimeout: 60000, disableMedia: false },
+      }),
+    );
 
     expect(createSession).not.toHaveBeenCalled();
   });
 
   it('creates and destroys the session when enabled', async () => {
-    await runPipeline(baseDeps({
-      flareSolverrOptions: { enabled: true, url: 'http://localhost:8191/v1', maxTimeout: 60000, disableMedia: false },
-    }));
+    await runPipeline(
+      baseDeps({
+        flareSolverrOptions: { enabled: true, url: 'http://localhost:8191/v1', maxTimeout: 60000, disableMedia: false },
+      }),
+    );
 
     expect(createSession).toHaveBeenCalledOnce();
     expect(destroySession).toHaveBeenCalledOnce();
@@ -373,10 +429,19 @@ describe('runPipeline FlareSolverr lifecycle', () => {
   it('destroys the session even when the run throws', async () => {
     getTop10Sections.mockRejectedValueOnce(new Error('scrape exploded'));
 
-    await expect(runPipeline(baseDeps({
-      flareSolverrOptions: { enabled: true, url: 'http://localhost:8191/v1', maxTimeout: 60000, disableMedia: false },
-      flixPatrolTop10: top10Config,
-    }))).rejects.toThrow('scrape exploded');
+    await expect(
+      runPipeline(
+        baseDeps({
+          flareSolverrOptions: {
+            enabled: true,
+            url: 'http://localhost:8191/v1',
+            maxTimeout: 60000,
+            disableMedia: false,
+          },
+          flixPatrolTop10: top10Config,
+        }),
+      ),
+    ).rejects.toThrow('scrape exploded');
 
     expect(destroySession).toHaveBeenCalledOnce();
   });
@@ -419,10 +484,7 @@ describe('runPipeline Popular section', () => {
 
   it('still writes once per list, never merging two lists into one call', async () => {
     const deps = baseDeps({
-      flixPatrolPopulars: [
-        ...popularConfig({ name: 'first' }),
-        ...popularConfig({ name: 'second' }),
-      ],
+      flixPatrolPopulars: [...popularConfig({ name: 'first' }), ...popularConfig({ name: 'second' })],
     });
     await runPipeline(deps);
 
@@ -455,26 +517,32 @@ describe('runPipeline Popular section', () => {
   });
 
   it('derives the default list name from the platform and applies the prefix', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolPopulars: popularConfig({ type: 'movies' }),
-      listNamePrefix: '[TEST]',
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolPopulars: popularConfig({ type: 'movies' }),
+        listNamePrefix: '[TEST]',
+      }),
+    );
 
     expect(listNameOfWrite(0)).toBe('[TEST]wikipedia-popular');
   });
 
   it('honours a custom list name over the derived one', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolPopulars: popularConfig({ type: 'movies', name: 'My Popular List' }),
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolPopulars: popularConfig({ type: 'movies', name: 'My Popular List' }),
+      }),
+    );
 
     expect(listNameOfWrite(0)).toBe('my-popular-list');
   });
 
   it('forwards the configured privacy to the write', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolPopulars: popularConfig({ type: 'movies', privacy: 'public' }),
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolPopulars: popularConfig({ type: 'movies', privacy: 'public' }),
+      }),
+    );
 
     expect(privacyOfWrite(0)).toBe('public');
   });
@@ -492,9 +560,11 @@ describe('runPipeline MostWatched section', () => {
   });
 
   it('scrapes movies only when type is "movies"', async () => {
-    const summary = await runPipeline(baseDeps({
-      flixPatrolMostWatched: mostWatchedConfig({ type: 'movies' }),
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        flixPatrolMostWatched: mostWatchedConfig({ type: 'movies' }),
+      }),
+    );
 
     expect(getMostWatched).toHaveBeenCalledOnce();
     expect(getMostWatched).toHaveBeenCalledWith('Movies', expect.objectContaining({ year: 2024 }));
@@ -503,9 +573,11 @@ describe('runPipeline MostWatched section', () => {
   });
 
   it('scrapes shows only when type is "shows"', async () => {
-    const summary = await runPipeline(baseDeps({
-      flixPatrolMostWatched: mostWatchedConfig({ type: 'shows' }),
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        flixPatrolMostWatched: mostWatchedConfig({ type: 'shows' }),
+      }),
+    );
 
     expect(getMostWatched).toHaveBeenCalledOnce();
     expect(getMostWatched).toHaveBeenCalledWith('TV Shows', expect.anything());
@@ -513,29 +585,42 @@ describe('runPipeline MostWatched section', () => {
   });
 
   it('names the list from the year alone when no optional filter is set', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolMostWatched: mostWatchedConfig({ type: 'movies' }),
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolMostWatched: mostWatchedConfig({ type: 'movies' }),
+      }),
+    );
 
     expect(listNameOfWrite(0)).toBe('most-watched-2024-netflix');
   });
 
   it('appends original, premiere and country to the default name, in that order', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolMostWatched: mostWatchedConfig({
-        type: 'movies', original: true, premiere: 2020, country: 'france',
+    await runPipeline(
+      baseDeps({
+        flixPatrolMostWatched: mostWatchedConfig({
+          type: 'movies',
+          original: true,
+          premiere: 2020,
+          country: 'france',
+        }),
       }),
-    }));
+    );
 
     expect(listNameOfWrite(0)).toBe('most-watched-2024-netflix-original-2020-premiere-from-france');
   });
 
   it('appends genre ahead of original, premiere and country, distinct from the same entry without genre', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolMostWatched: mostWatchedConfig({
-        type: 'movies', genre: 'comedy', original: true, premiere: 2020, country: 'france',
+    await runPipeline(
+      baseDeps({
+        flixPatrolMostWatched: mostWatchedConfig({
+          type: 'movies',
+          genre: 'comedy',
+          original: true,
+          premiere: 2020,
+          country: 'france',
+        }),
       }),
-    }));
+    );
 
     expect(listNameOfWrite(0)).toBe('most-watched-2024-netflix-comedy-original-2020-premiere-from-france');
   });
@@ -543,9 +628,11 @@ describe('runPipeline MostWatched section', () => {
   // `original: false` is still a *set* filter: the scraper receives it, so the
   // list name must stay distinct from the unfiltered one.
   it('marks the name as original even when the flag is explicitly false', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolMostWatched: mostWatchedConfig({ type: 'movies', original: false }),
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolMostWatched: mostWatchedConfig({ type: 'movies', original: false }),
+      }),
+    );
 
     expect(listNameOfWrite(0)).toBe('most-watched-2024-netflix-original');
   });
@@ -553,18 +640,22 @@ describe('runPipeline MostWatched section', () => {
 
 describe('runPipeline MostHours section', () => {
   it('skips a disabled entry entirely', async () => {
-    const summary = await runPipeline(baseDeps({
-      flixPatrolMostHours: mostHoursConfig({ enabled: false }),
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        flixPatrolMostHours: mostHoursConfig({ enabled: false }),
+      }),
+    );
 
     expect(getMostHours).not.toHaveBeenCalled();
     expect(summary.targets[0].listsProcessed).toBe(0);
   });
 
   it('scrapes movies only when type is "movies"', async () => {
-    const summary = await runPipeline(baseDeps({
-      flixPatrolMostHours: mostHoursConfig({ type: 'movies' }),
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        flixPatrolMostHours: mostHoursConfig({ type: 'movies' }),
+      }),
+    );
 
     expect(getMostHours).toHaveBeenCalledOnce();
     expect(getMostHours).toHaveBeenCalledWith('Movies', expect.objectContaining({ period: 'total' }));
@@ -572,9 +663,11 @@ describe('runPipeline MostHours section', () => {
   });
 
   it('scrapes shows only when type is "shows"', async () => {
-    const summary = await runPipeline(baseDeps({
-      flixPatrolMostHours: mostHoursConfig({ type: 'shows' }),
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        flixPatrolMostHours: mostHoursConfig({ type: 'shows' }),
+      }),
+    );
 
     expect(getMostHours).toHaveBeenCalledOnce();
     expect(getMostHours).toHaveBeenCalledWith('TV Shows', expect.anything());
@@ -582,17 +675,21 @@ describe('runPipeline MostHours section', () => {
   });
 
   it('omits the language suffix when the language is "all"', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolMostHours: mostHoursConfig({ type: 'movies', period: 'first-month' }),
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolMostHours: mostHoursConfig({ type: 'movies', period: 'first-month' }),
+      }),
+    );
 
     expect(listNameOfWrite(0)).toBe('netflix-most-hours-first-month');
   });
 
   it('appends the language suffix when it narrows the list', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolMostHours: mostHoursConfig({ type: 'movies', period: 'first-week', language: 'non-english' }),
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolMostHours: mostHoursConfig({ type: 'movies', period: 'first-week', language: 'non-english' }),
+      }),
+    );
 
     expect(listNameOfWrite(0)).toBe('netflix-most-hours-first-week-non-english');
   });
@@ -600,37 +697,47 @@ describe('runPipeline MostHours section', () => {
 
 describe('runPipeline Weekly section', () => {
   it('names a world list after the platform and language', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolWeekly: weeklyConfig({ language: 'english' }),
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolWeekly: weeklyConfig({ language: 'english' }),
+      }),
+    );
     expect(pushToList).toHaveBeenCalledWith(expect.anything(), 'netflix-weekly-english', 'private');
   });
 
   it('omits the language suffix for "all"', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolWeekly: weeklyConfig({ language: 'all' }),
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolWeekly: weeklyConfig({ language: 'all' }),
+      }),
+    );
     expect(pushToList).toHaveBeenCalledWith(expect.anything(), 'netflix-weekly', 'private');
   });
 
   it('names a country list after the location', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolWeekly: weeklyConfig({ location: 'france' }),
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolWeekly: weeklyConfig({ location: 'france' }),
+      }),
+    );
     expect(pushToList).toHaveBeenCalledWith(expect.anything(), 'netflix-weekly-france', 'private');
   });
 
   it('skips a disabled entry', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolWeekly: weeklyConfig({ enabled: false }),
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolWeekly: weeklyConfig({ enabled: false }),
+      }),
+    );
     expect(pushToList).not.toHaveBeenCalled();
   });
 
   it('skips a country entry on amazon-prime', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolWeekly: weeklyConfig({ platform: 'amazon-prime', location: 'france' }),
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolWeekly: weeklyConfig({ platform: 'amazon-prime', location: 'france' }),
+      }),
+    );
     expect(pushToList).not.toHaveBeenCalled();
   });
 
@@ -639,10 +746,7 @@ describe('runPipeline Weekly section', () => {
   // completed run reported listsProcessed < totalLists — a false failure signal.
   it('keeps listsProcessed in sync with the total when an impossible entry is mixed in', async () => {
     const deps = baseDeps({
-      flixPatrolWeekly: [
-        ...weeklyConfig(),
-        ...weeklyConfig({ platform: 'amazon-prime', location: 'france' }),
-      ],
+      flixPatrolWeekly: [...weeklyConfig(), ...weeklyConfig({ platform: 'amazon-prime', location: 'france' })],
     });
 
     const summary = await runPipeline(deps);
@@ -653,18 +757,22 @@ describe('runPipeline Weekly section', () => {
   });
 
   it('scrapes movies only when type is "movies"', async () => {
-    const summary = await runPipeline(baseDeps({
-      flixPatrolWeekly: weeklyConfig({ type: 'movies' }),
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        flixPatrolWeekly: weeklyConfig({ type: 'movies' }),
+      }),
+    );
     expect(getWeekly).toHaveBeenCalledOnce();
     expect(getWeekly).toHaveBeenCalledWith('Movies', expect.objectContaining({ platform: 'netflix' }));
     expect(summary.targets[0].moviesAdded).toBe(1);
   });
 
   it('scrapes shows only when type is "shows"', async () => {
-    const summary = await runPipeline(baseDeps({
-      flixPatrolWeekly: weeklyConfig({ type: 'shows' }),
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        flixPatrolWeekly: weeklyConfig({ type: 'shows' }),
+      }),
+    );
     expect(getWeekly).toHaveBeenCalledOnce();
     expect(getWeekly).toHaveBeenCalledWith('TV Shows', expect.anything());
     expect(summary.targets[0].showsAdded).toBe(1);
@@ -683,7 +791,9 @@ describe('runPipeline run accounting', () => {
       flixPatrolMostHours: mostHoursConfig({ type: 'movies', enabled: false }),
     });
     getTop10Sections.mockResolvedValue({
-      movies: oneItem, shows: [], rawCounts: { movies: 1, shows: 0 },
+      movies: oneItem,
+      shows: [],
+      rawCounts: { movies: 1, shows: 0 },
     });
 
     const summary = await runPipeline(deps);
@@ -695,7 +805,9 @@ describe('runPipeline run accounting', () => {
 
   it('runs every section in order and totals their writes', async () => {
     getTop10Sections.mockResolvedValue({
-      movies: oneItem, shows: [], rawCounts: { movies: 1, shows: 0 },
+      movies: oneItem,
+      shows: [],
+      rawCounts: { movies: 1, shows: 0 },
     });
     const deps = baseDeps({
       flixPatrolTop10: top10Config,
@@ -713,7 +825,10 @@ describe('runPipeline run accounting', () => {
   });
 
   it('reports items without a known year by title alone', async () => {
-    getPopular.mockResolvedValue([{ title: 'Untitled', year: null }, { title: 'Dark', year: 2017 }]);
+    getPopular.mockResolvedValue([
+      { title: 'Untitled', year: null },
+      { title: 'Dark', year: 2017 },
+    ]);
     await runPipeline(baseDeps({ flixPatrolPopulars: popularConfig({ type: 'movies' }) }));
 
     const messages = debugSpy.mock.calls.map((c) => String(c[0]));
@@ -726,7 +841,9 @@ describe('runPipeline run accounting', () => {
 describe('runPipeline log narrative', () => {
   beforeEach(() => {
     getTop10Sections.mockResolvedValue({
-      movies: oneItem, shows: oneItem, rawCounts: { movies: 1, shows: 1 },
+      movies: oneItem,
+      shows: oneItem,
+      rawCounts: { movies: 1, shows: 1 },
     });
   });
 
@@ -747,12 +864,14 @@ describe('runPipeline log narrative', () => {
   });
 
   it('logs the same shape whichever section a list comes from', async () => {
-    await runPipeline(baseDeps({
-      flixPatrolTop10: top10Config,
-      flixPatrolPopulars: popularConfig(),
-      flixPatrolMostWatched: mostWatchedConfig(),
-      flixPatrolMostHours: mostHoursConfig(),
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolTop10: top10Config,
+        flixPatrolPopulars: popularConfig(),
+        flixPatrolMostWatched: mostWatchedConfig(),
+        flixPatrolMostHours: mostHoursConfig(),
+      }),
+    );
 
     const shapes = infoShapes();
     const LINES_PER_LIST = 6;
@@ -884,45 +1003,77 @@ describe('a scrape that returns no item', () => {
 
   it('leaves a Popular list untouched instead of clearing it', async () => {
     getPopular.mockResolvedValue([] as MediaItem[]);
-    await runPipeline(baseDeps({
-      flixPatrolPopulars: [{
-        platform: 'wikipedia', privacy: 'private', limit: 10, type: 'both',
-      }] as unknown as RunPipelineDeps['flixPatrolPopulars'],
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolPopulars: [
+          {
+            platform: 'wikipedia',
+            privacy: 'private',
+            limit: 10,
+            type: 'both',
+          },
+        ] as unknown as RunPipelineDeps['flixPatrolPopulars'],
+      }),
+    );
     expect(pushToList).not.toHaveBeenCalled();
     expect(warnSpy.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/no movie|no show/i);
   });
 
   it('leaves a MostWatched list untouched instead of clearing it', async () => {
     getMostWatched.mockResolvedValue([] as MediaItem[]);
-    await runPipeline(baseDeps({
-      flixPatrolMostWatched: [{
-        enabled: true, privacy: 'private', limit: 50, type: 'both', year: 2024,
-      }] as unknown as RunPipelineDeps['flixPatrolMostWatched'],
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolMostWatched: [
+          {
+            enabled: true,
+            privacy: 'private',
+            limit: 50,
+            type: 'both',
+            year: 2024,
+          },
+        ] as unknown as RunPipelineDeps['flixPatrolMostWatched'],
+      }),
+    );
     expect(pushToList).not.toHaveBeenCalled();
   });
 
   it('leaves a MostHours list untouched instead of clearing it', async () => {
     getMostHours.mockResolvedValue([] as MediaItem[]);
-    await runPipeline(baseDeps({
-      flixPatrolMostHours: [{
-        enabled: true, privacy: 'private', limit: 50, type: 'both', period: 'total', language: 'all',
-      }] as unknown as RunPipelineDeps['flixPatrolMostHours'],
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolMostHours: [
+          {
+            enabled: true,
+            privacy: 'private',
+            limit: 50,
+            type: 'both',
+            period: 'total',
+            language: 'all',
+          },
+        ] as unknown as RunPipelineDeps['flixPatrolMostHours'],
+      }),
+    );
     expect(pushToList).not.toHaveBeenCalled();
   });
 
   it('still writes the kind that did return items, on a `both` list', async () => {
-    getMostWatched.mockImplementation(async (type: string) => (
-      type === 'Movies' ? [{ title: 'Damsel', year: 2024 }] : []
-    ));
+    getMostWatched.mockImplementation(async (type: string) =>
+      type === 'Movies' ? [{ title: 'Damsel', year: 2024 }] : [],
+    );
     resolveMany.mockResolvedValue(['1']);
-    await runPipeline(baseDeps({
-      flixPatrolMostWatched: [{
-        enabled: true, privacy: 'private', limit: 50, type: 'both', year: 2024,
-      }] as unknown as RunPipelineDeps['flixPatrolMostWatched'],
-    }));
+    await runPipeline(
+      baseDeps({
+        flixPatrolMostWatched: [
+          {
+            enabled: true,
+            privacy: 'private',
+            limit: 50,
+            type: 'both',
+            year: 2024,
+          },
+        ] as unknown as RunPipelineDeps['flixPatrolMostWatched'],
+      }),
+    );
     expect(kindsOfWrite(0)).toEqual(['movie']);
   });
 });
@@ -932,13 +1083,31 @@ describe('a scrape that returns no item', () => {
 describe('runPipeline dead FlixPatrol paths', () => {
   const deadTop10Config = [
     {
-      platform: 'netflix', location: 'world', fallback: false, privacy: 'private', limit: 10, type: 'both', name: 'dead',
+      platform: 'netflix',
+      location: 'world',
+      fallback: false,
+      privacy: 'private',
+      limit: 10,
+      type: 'both',
+      name: 'dead',
     },
     {
-      platform: 'hbo-max', location: 'world', fallback: false, privacy: 'private', limit: 10, type: 'both', name: 'ok-1',
+      platform: 'hbo-max',
+      location: 'world',
+      fallback: false,
+      privacy: 'private',
+      limit: 10,
+      type: 'both',
+      name: 'ok-1',
     },
     {
-      platform: 'disney', location: 'world', fallback: false, privacy: 'private', limit: 10, type: 'both', name: 'ok-2',
+      platform: 'disney',
+      location: 'world',
+      fallback: false,
+      privacy: 'private',
+      limit: 10,
+      type: 'both',
+      name: 'ok-2',
     },
   ] as unknown as RunPipelineDeps['flixPatrolTop10'];
 
@@ -960,15 +1129,28 @@ describe('runPipeline dead FlixPatrol paths', () => {
   it('skips a dead entry going through processBlock (Popular) and still writes the rest', async () => {
     const config = [
       {
-        platform: 'wikipedia', privacy: 'private', limit: 10, type: 'movies', name: 'dead-popular',
+        platform: 'wikipedia',
+        privacy: 'private',
+        limit: 10,
+        type: 'movies',
+        name: 'dead-popular',
       },
       {
-        platform: 'youtube', privacy: 'private', limit: 10, type: 'movies', name: 'ok-popular',
+        platform: 'youtube',
+        privacy: 'private',
+        limit: 10,
+        type: 'movies',
+        name: 'ok-popular',
       },
     ] as unknown as RunPipelineDeps['flixPatrolPopulars'];
     const path = '/popular/movies/wikipedia';
     getPopular
-      .mockRejectedValueOnce(new FlixPatrolPageNotFoundError(path, `FlixPatrol does not serve ${path} — it answered its "Page Not Found" page`))
+      .mockRejectedValueOnce(
+        new FlixPatrolPageNotFoundError(
+          path,
+          `FlixPatrol does not serve ${path} — it answered its "Page Not Found" page`,
+        ),
+      )
       .mockResolvedValue(oneItem);
 
     const summary = await runPipeline(baseDeps({ flixPatrolPopulars: config }));
@@ -982,13 +1164,22 @@ describe('runPipeline dead FlixPatrol paths', () => {
   // is still written, and the `show` key is left absent from the pushed content rather
   // than set to `[]` — see the ListContent tri-state in src/Targets/ListTarget.ts.
   it('writes the surviving kind for a `both` entry when only one of its two kinds hits a dead path', async () => {
-    const config = [{
-      platform: 'wikipedia', privacy: 'private', limit: 10, type: 'both', name: 'half-dead',
-    }] as unknown as RunPipelineDeps['flixPatrolPopulars'];
+    const config = [
+      {
+        platform: 'wikipedia',
+        privacy: 'private',
+        limit: 10,
+        type: 'both',
+        name: 'half-dead',
+      },
+    ] as unknown as RunPipelineDeps['flixPatrolPopulars'];
     const path = '/popular/tv-shows/wikipedia';
     getPopular.mockImplementation(async (kind: unknown) => {
       if (kind === 'TV Shows') {
-        throw new FlixPatrolPageNotFoundError(path, `FlixPatrol does not serve ${path} — it answered its "Page Not Found" page`);
+        throw new FlixPatrolPageNotFoundError(
+          path,
+          `FlixPatrol does not serve ${path} — it answered its "Page Not Found" page`,
+        );
       }
       return oneItem;
     });
@@ -1004,14 +1195,23 @@ describe('runPipeline dead FlixPatrol paths', () => {
   });
 
   it('skips a `both` entry entirely when both of its kinds hit a dead path', async () => {
-    const config = [{
-      platform: 'wikipedia', privacy: 'private', limit: 10, type: 'both', name: 'all-dead',
-    }] as unknown as RunPipelineDeps['flixPatrolPopulars'];
+    const config = [
+      {
+        platform: 'wikipedia',
+        privacy: 'private',
+        limit: 10,
+        type: 'both',
+        name: 'all-dead',
+      },
+    ] as unknown as RunPipelineDeps['flixPatrolPopulars'];
     const moviePath = '/popular/movies/wikipedia';
     const showPath = '/popular/tv-shows/wikipedia';
     getPopular.mockImplementation(async (kind: unknown) => {
       const path = kind === 'TV Shows' ? showPath : moviePath;
-      throw new FlixPatrolPageNotFoundError(path, `FlixPatrol does not serve ${path} — it answered its "Page Not Found" page`);
+      throw new FlixPatrolPageNotFoundError(
+        path,
+        `FlixPatrol does not serve ${path} — it answered its "Page Not Found" page`,
+      );
     });
 
     const summary = await runPipeline(baseDeps({ flixPatrolPopulars: config }));
@@ -1022,12 +1222,21 @@ describe('runPipeline dead FlixPatrol paths', () => {
   });
 
   it('skips a single-kind entry (type: "movies") whose page is dead', async () => {
-    const config = [{
-      platform: 'wikipedia', privacy: 'private', limit: 10, type: 'movies', name: 'dead-movies-only',
-    }] as unknown as RunPipelineDeps['flixPatrolPopulars'];
+    const config = [
+      {
+        platform: 'wikipedia',
+        privacy: 'private',
+        limit: 10,
+        type: 'movies',
+        name: 'dead-movies-only',
+      },
+    ] as unknown as RunPipelineDeps['flixPatrolPopulars'];
     const path = '/popular/movies/wikipedia';
     getPopular.mockRejectedValueOnce(
-      new FlixPatrolPageNotFoundError(path, `FlixPatrol does not serve ${path} — it answered its "Page Not Found" page`),
+      new FlixPatrolPageNotFoundError(
+        path,
+        `FlixPatrol does not serve ${path} — it answered its "Page Not Found" page`,
+      ),
     );
 
     const summary = await runPipeline(baseDeps({ flixPatrolPopulars: config }));
@@ -1042,12 +1251,17 @@ describe('runPipeline dead FlixPatrol paths', () => {
   it('skips a Weekly entry whose platform has no listed week, and continues the run', async () => {
     const deadPath = '/hours/netflix/';
     getWeekly.mockRejectedValueOnce(
-      new FlixPatrolPageNotFoundError(deadPath, `FlixPatrol lists no weekly page for netflix — treating ${deadPath} as dead`),
+      new FlixPatrolPageNotFoundError(
+        deadPath,
+        `FlixPatrol lists no weekly page for netflix — treating ${deadPath} as dead`,
+      ),
     );
 
-    const summary = await runPipeline(baseDeps({
-      flixPatrolWeekly: weeklyConfig({ type: 'movies', location: 'france' }),
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        flixPatrolWeekly: weeklyConfig({ type: 'movies', location: 'france' }),
+      }),
+    );
 
     expect(pushToList).not.toHaveBeenCalled();
     expect(summary.deadPaths).toEqual([deadPath]);
@@ -1057,15 +1271,20 @@ describe('runPipeline dead FlixPatrol paths', () => {
   it('collapses two entries that hit the same dead path into a single deadPaths entry', async () => {
     const deadPath = '/hours/netflix/';
     getWeekly.mockRejectedValue(
-      new FlixPatrolPageNotFoundError(deadPath, `FlixPatrol lists no weekly page for netflix — treating ${deadPath} as dead`),
+      new FlixPatrolPageNotFoundError(
+        deadPath,
+        `FlixPatrol lists no weekly page for netflix — treating ${deadPath} as dead`,
+      ),
     );
 
-    const summary = await runPipeline(baseDeps({
-      flixPatrolWeekly: [
-        ...weeklyConfig({ type: 'movies', platform: 'netflix', location: 'france' }),
-        ...weeklyConfig({ type: 'movies', platform: 'netflix', location: 'spain' }),
-      ],
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        flixPatrolWeekly: [
+          ...weeklyConfig({ type: 'movies', platform: 'netflix', location: 'france' }),
+          ...weeklyConfig({ type: 'movies', platform: 'netflix', location: 'spain' }),
+        ],
+      }),
+    );
 
     expect(summary.deadPaths).toEqual([deadPath]);
     expect(summary.targets[0].listsProcessed).toBe(0);
@@ -1097,8 +1316,9 @@ describe('runPipeline dead FlixPatrol paths', () => {
   it('still fails the run on a plain fetch failure, not just a dead path', async () => {
     getTop10Sections.mockRejectedValueOnce(new FlixPatrolError('Unable to get FlixPatrol top10 page'));
 
-    await expect(runPipeline(baseDeps({ flixPatrolTop10: top10Config })))
-      .rejects.toThrow('Unable to get FlixPatrol top10 page');
+    await expect(runPipeline(baseDeps({ flixPatrolTop10: top10Config }))).rejects.toThrow(
+      'Unable to get FlixPatrol top10 page',
+    );
   });
 });
 
@@ -1160,9 +1380,12 @@ describe('runPipeline with several targets', () => {
     unreachable.connect = vi.fn().mockRejectedValue(new Error('handshake refused'));
     const healthy = fakeTarget('disk', 'floppy');
 
-    const summary = await runPipeline(baseDeps({
-      targets: [unreachable, healthy], flixPatrolPopulars: threePopulars(),
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        targets: [unreachable, healthy],
+        flixPatrolPopulars: threePopulars(),
+      }),
+    );
 
     expect(unreachable.resolveMany).not.toHaveBeenCalled();
     expect(unreachable.pushToList).not.toHaveBeenCalled();
@@ -1180,11 +1403,13 @@ describe('runPipeline with several targets', () => {
     first.pushToList = vi.fn().mockRejectedValue(new Error('boom'));
     second.pushToList = vi.fn().mockRejectedValue(new Error('boom'));
 
-    const summary = await runPipeline(baseDeps({
-      targets: [first, second],
-      flixPatrolPopulars: threePopulars(),
-      flixPatrolMostWatched: mostWatchedConfig(),
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        targets: [first, second],
+        flixPatrolPopulars: threePopulars(),
+        flixPatrolMostWatched: mostWatchedConfig(),
+      }),
+    );
 
     // One call per kind of the first list; nothing after it.
     expect(getPopular).toHaveBeenCalledTimes(2);
@@ -1204,17 +1429,26 @@ describe('runPipeline with several targets', () => {
 
   it('leaves a kind untouched on one target only when that target resolves none of it', async () => {
     const failing = fakeTarget('cloud', 'mdblist');
-    failing.resolveMany = vi.fn().mockImplementation(
-      (items: MediaItem[], kind: string) => Promise.resolve(kind === 'movie' ? [] : items.map(() => 's')),
-    );
+    failing.resolveMany = vi
+      .fn()
+      .mockImplementation((items: MediaItem[], kind: string) =>
+        Promise.resolve(kind === 'movie' ? [] : items.map(() => 's')),
+      );
     const healthy = fakeTarget('disk', 'floppy');
 
-    const summary = await runPipeline(baseDeps({
-      targets: [failing, healthy], flixPatrolPopulars: popularConfig(),
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        targets: [failing, healthy],
+        flixPatrolPopulars: popularConfig(),
+      }),
+    );
 
     expect(failing.pushToList).toHaveBeenCalledWith({ show: ['s'] }, 'wikipedia-popular', 'private');
-    expect(healthy.pushToList).toHaveBeenCalledWith({ movie: ['id-0'], show: ['id-0'] }, 'wikipedia-popular', 'private');
+    expect(healthy.pushToList).toHaveBeenCalledWith(
+      { movie: ['id-0'], show: ['id-0'] },
+      'wikipedia-popular',
+      'private',
+    );
     expect(summary.targets.map((target) => target.status)).toEqual(['ok', 'ok']);
   });
 
@@ -1222,8 +1456,9 @@ describe('runPipeline with several targets', () => {
     const floppy = fakeTarget('disk', 'floppy');
     getTop10Sections.mockRejectedValueOnce(new FlixPatrolError('Unable to get FlixPatrol top10 page'));
 
-    await expect(runPipeline(baseDeps({ targets: [floppy], flixPatrolTop10: top10Config })))
-      .rejects.toThrow('Unable to get FlixPatrol top10 page');
+    await expect(runPipeline(baseDeps({ targets: [floppy], flixPatrolTop10: top10Config }))).rejects.toThrow(
+      'Unable to get FlixPatrol top10 page',
+    );
     expect(floppy.pushToList).not.toHaveBeenCalled();
   });
 
@@ -1237,9 +1472,13 @@ describe('runPipeline with several targets', () => {
     const second = fakeTarget('b', 'floppy');
     getTop10Sections.mockResolvedValue(bothSections);
 
-    const summary = await runPipeline(baseDeps({
-      targets: [first, second], flixPatrolTop10: top10Config, signal: controller.signal,
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        targets: [first, second],
+        flixPatrolTop10: top10Config,
+        signal: controller.signal,
+      }),
+    );
 
     expect(first.pushToList).toHaveBeenCalledOnce();
     expect(second.pushToList).not.toHaveBeenCalled();
@@ -1274,9 +1513,12 @@ describe('runPipeline listsProcessed', () => {
     matchesNothing.resolveMany = vi.fn().mockResolvedValue([]);
     const healthy = fakeTarget('disk', 'floppy');
 
-    const summary = await runPipeline(baseDeps({
-      targets: [matchesNothing, healthy], flixPatrolPopulars: popularConfig(),
-    }));
+    const summary = await runPipeline(
+      baseDeps({
+        targets: [matchesNothing, healthy],
+        flixPatrolPopulars: popularConfig(),
+      }),
+    );
 
     expect(matchesNothing.pushToList).not.toHaveBeenCalled();
     expect(summary.targets).toEqual([
@@ -1322,10 +1564,12 @@ describe('runPipeline end-of-run notifications', () => {
   });
 
   it('logs one summary line per target at the end of the run', async () => {
-    await runPipeline(baseDeps({
-      targets: [fakeTarget('disk', 'floppy'), fakeTarget('cloud', 'mdblist')],
-      flixPatrolPopulars: popularConfig(),
-    }));
+    await runPipeline(
+      baseDeps({
+        targets: [fakeTarget('disk', 'floppy'), fakeTarget('cloud', 'mdblist')],
+        flixPatrolPopulars: popularConfig(),
+      }),
+    );
 
     const messages = infoSpy.mock.calls.map((c) => String(c[0]));
     expect(messages).toContain('disk (floppy): 1 list, 1 movie, 1 show');
@@ -1336,10 +1580,12 @@ describe('runPipeline end-of-run notifications', () => {
     const broken = fakeTarget('cloud', 'mdblist');
     broken.pushToList = vi.fn().mockRejectedValue(new Error('mdblist is down'));
 
-    await runPipeline(baseDeps({
-      targets: [fakeTarget('disk', 'floppy'), broken],
-      flixPatrolPopulars: popularConfig(),
-    }));
+    await runPipeline(
+      baseDeps({
+        targets: [fakeTarget('disk', 'floppy'), broken],
+        flixPatrolPopulars: popularConfig(),
+      }),
+    );
 
     const warnings = warnSpy.mock.calls.map((c) => String(c[0]));
     expect(warnings).toContain('cloud (mdblist): aborted — Error: mdblist is down');
@@ -1392,9 +1638,12 @@ describe('runPipeline dropped target diagnostics', () => {
 
     const summary = await runPipeline(baseDeps({ flixPatrolPopulars: popularConfig() }));
 
-    expect(summary.targets[0]).toEqual(expect.objectContaining({
-      status: 'aborted', error: 'Error: search exploded',
-    }));
+    expect(summary.targets[0]).toEqual(
+      expect.objectContaining({
+        status: 'aborted',
+        error: 'Error: search exploded',
+      }),
+    );
     expect(debugSpy).toHaveBeenCalledWith(failure.stack);
   });
 });

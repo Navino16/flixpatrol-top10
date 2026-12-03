@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
-  AppError, ConfigurationError, FlixPatrolError, TargetError, FloppyError, MdblistError,
+  AppError,
+  ConfigurationError,
+  FlixPatrolError,
+  TargetError,
+  FloppyError,
+  MdblistError,
 } from '../../src/Utils/Errors';
 
 describe('Error classes', () => {
@@ -35,7 +40,6 @@ describe('Error classes', () => {
       expect(error).toBeInstanceOf(FlixPatrolError);
     });
   });
-
 });
 
 describe('target errors', () => {

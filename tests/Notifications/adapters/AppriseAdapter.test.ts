@@ -58,7 +58,7 @@ describe('AppriseAdapter', () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }));
     const adapter = new AppriseAdapter(dest);
     await expect(
-      adapter.notify('run_start', { title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z' })
+      adapter.notify('run_start', { title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z' }),
     ).resolves.toBeUndefined();
   });
 
@@ -66,7 +66,7 @@ describe('AppriseAdapter', () => {
     fetchMock.mockRejectedValueOnce(new Error('ECONNREFUSED'));
     const adapter = new AppriseAdapter(dest);
     await expect(
-      adapter.notify('run_start', { title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z' })
+      adapter.notify('run_start', { title: 't', body: 'b', timestamp: '2026-06-26T10:00:00.000Z' }),
     ).resolves.toBeUndefined();
   });
 });

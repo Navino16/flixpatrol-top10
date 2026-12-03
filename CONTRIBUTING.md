@@ -26,7 +26,7 @@ entirely. Both are documented in the README's
 ## Commands
 
 ```bash
-# Run in development mode (hot reload via nodemon)
+# Run in development mode (hot reload via tsx watch)
 npm run start:dev
 
 # Build TypeScript to build/
@@ -62,10 +62,11 @@ npm run package
 
 ## Code style
 
-ESLint is the single source of truth for style (`eslint.config.mjs`): the TypeScript recommended
-rule sets plus `max-len` at **120** characters, with strings and template literals exempt.
-`npm run lint` must pass before a pull request is merged, and `npm run lint-and-fix` handles most
-of the mechanical work.
+Biome is the single source of truth for style and formatting (`biome.json`): its recommended
+rules, 2-space indent, **120** columns, single quotes and trailing commas, over `src/`, `tests/` and
+the root `*.ts` configs. `npm run lint` (`biome check .`) must pass before a pull request is merged
+— it fails on unformatted code too — and `npm run lint-and-fix` applies the formatting and the safe
+fixes.
 
 ## Type checking
 

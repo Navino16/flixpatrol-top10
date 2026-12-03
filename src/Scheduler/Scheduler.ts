@@ -23,7 +23,11 @@ export class Scheduler {
 
   public start(): void {
     for (const expr of this.options.crons) {
-      this.tasks.push(cron.schedule(expr, () => { void this.trigger(); }));
+      this.tasks.push(
+        cron.schedule(expr, () => {
+          void this.trigger();
+        }),
+      );
     }
     const list = this.options.crons.map((c) => `"${c}"`).join(', ');
     logger.info(`Scheduler started — ${this.options.crons.length} cron(s): ${list}`);
@@ -63,8 +67,10 @@ export class Scheduler {
     const lost = summary.targets.filter((target) => target.status === 'aborted');
     if (lost.length === 0) return;
     const names = lost.map((target) => `"${target.id}" (${target.backend})`).join(', ');
-    logger.warn(`Scheduler: ${lost.length}/${summary.targets.length} target(s) dropped from this run: ${names} `
-      + '— retried on the next tick');
+    logger.warn(
+      `Scheduler: ${lost.length}/${summary.targets.length} target(s) dropped from this run: ${names} ` +
+        '— retried on the next tick',
+    );
   }
 
   public async stop(): Promise<void> {
