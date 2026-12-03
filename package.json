@@ -43,17 +43,14 @@
     "config": "^5.0.0",
     "file-system-cache": "^2.4.7",
     "impit": "^0.14.1",
-    "jsdom": "^30.0.0",
+    "jsdom": "^31.0.0",
     "node-cron": "^4.6.0",
     "winston": "^3.19.0",
     "zod": "^4.4.3"
   },
   "pkg": {
     "assets": [
-      "build/tmp/*.css",
-      "build/tmp/*.node",
-      "build/tmp/data/*.json",
-      "build/tmp/node_modules/mdn-data/**/*.json"
+      "build/tmp/*.node"
     ],
     "targets": [
       "node26-linux-x64",
