@@ -92,13 +92,25 @@ CI, Renovate, labels, the ruleset and the issue/PR templates come from the
   smoke run of the linux binary, which the kit's Build does not do) and **`E2E - Floppy`**. The
   kit's `e2e` input runs Playwright, which this project has no use for. The ruleset requires both
   jobs (`apply-ruleset.sh --check Package --check "E2E - Floppy"`).
-- `.github/workflows/build.yml` is **not** the kit's template: the Docker image embeds the binaries
-  built by its `Build Binaries` job, the image is also published under the legacy
-  `flixpatrol-top10-on-trakt` name, and the binaries are attached to the GitHub release — three
-  things the kit's `build.yml` does not do. Its CI step is still the kit's.
+- `.github/workflows/build.yml` is the kit's template (`ci` then the kit's `build`: one image per
+  architecture on native runners, manifest, release, Discord) plus one job of its own,
+  **`Release Binaries`**: on tags only, it runs `npm run package` and uploads the four binaries as
+  the `binaries` artifact, which the kit's `release-artifact` input attaches to the release before
+  the Discord notification. The kit call therefore needs `binaries` and carries
+  `if: ${{ !failure() && !cancelled() }}`, since `binaries` is skipped on `develop`. The image is
+  published as `ghcr.io/navino16/flixpatrol-top10` only: the legacy
+  `flixpatrol-top10-on-trakt` name stopped at 4.0.0, and GHCR has no redirect, so its users get no
+  error, just no update.
+- The `Dockerfile` builds the binary itself: a `build` stage runs `npm run package` on the
+  builder's own platform (`--platform=$BUILDPLATFORM`, since pkg cross-compiles every target), and
+  the `debian:bookworm-slim` runtime stage copies `bin/flixpatrol-top10-linux-${TARGETARCH}`. It
+  runs as the non-root `flixpatrol` user (uid 1000) with a real home, because pkg extracts impit's
+  `.node` under `$HOME/.cache/pkg` at startup. `.dockerignore` whitelists the build inputs only.
 - `flixpatrol-drift.yml` (weekly FlixPatrol canary) is the project's own; `scheduled.yml`,
   `close-issues.yml` and `labels.yml` are the kit's templates.
-- The Node version lives in `.nvmrc`, which every workflow reads.
+- The Node version lives in `.nvmrc`, which every workflow reads; the `Dockerfile` build stage
+  (`node:<major>-bookworm-slim`) and the `pkg.targets` of `package.json` (`node<major>-*`) must
+  carry the same major.
 
 ### Environment Variables
 
