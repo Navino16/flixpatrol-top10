@@ -1,4 +1,4 @@
-<!-- repo-kit:start 1.5.1 -->
+<!-- repo-kit:start 1.5.2 -->
 
 ## Shared conventions (Navino16/.github)
 

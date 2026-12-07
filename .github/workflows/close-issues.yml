@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   close:
-    uses: Navino16/.github/.github/workflows/close-issues.yml@1.4.0
+    uses: Navino16/.github/.github/workflows/close-issues.yml@1.5.2
