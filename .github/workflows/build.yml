@@ -16,7 +16,7 @@ permissions: {}
 
 jobs:
   ci:
-    uses: Navino16/.github/.github/workflows/ci.yml@1.7.0
+    uses: Navino16/.github/.github/workflows/ci.yml@1.7.1
     permissions:
       contents: read
     secrets: inherit
@@ -25,7 +25,7 @@ jobs:
     needs: [ci, binaries]
     # binaries is skipped outside tags, which would otherwise skip this call too.
     if: ${{ !failure() && !cancelled() }}
-    uses: Navino16/.github/.github/workflows/build.yml@1.7.0
+    uses: Navino16/.github/.github/workflows/build.yml@1.7.1
     permissions:
       contents: write
       packages: write
