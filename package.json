@@ -45,6 +45,11 @@
     "winston": "^3.19.0",
     "zod": "^4.4.3"
   },
+  "overrides": {
+    "@yao-pkg/pkg": {
+      "tar": "^8.1.7"
+    }
+  },
   "pkg": {
     "assets": [
       "build/tmp/*.node"
