@@ -1,6 +1,6 @@
 {
   "name": "flixpatrol-top10",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "description": "Scrape top 10 lists from FlixPatrol and sync them to Floppy or mdblist",
   "main": "app.js",
   "scripts": {
