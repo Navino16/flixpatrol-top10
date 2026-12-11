@@ -1,6 +1,6 @@
 {
   "name": "flixpatrol-top10",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "description": "Scrape top 10 lists from FlixPatrol and sync them to Floppy or mdblist",
   "main": "app.js",
   "scripts": {
@@ -44,6 +44,11 @@
     "node-cron": "^4.6.0",
     "winston": "^3.19.0",
     "zod": "^4.4.3"
+  },
+  "overrides": {
+    "@yao-pkg/pkg": {
+      "tar": "^8.1.7"
+    }
   },
   "pkg": {
     "assets": [
