@@ -713,8 +713,7 @@ export type FlixPatrolPopular = z.infer<typeof FlixPatrolPopularSchema>;
 export type FlixPatrolMostWatched = z.infer<typeof FlixPatrolMostWatchedSchema>;
 export type FlixPatrolMostWatchedCountry = (typeof flixpatrolMostWatchedCountry)[number];
 export type FlixPatrolMostWatchedGenre =
-  | (typeof flixpatrolMostWatchedMovieGenre)[number]
-  | (typeof flixpatrolMostWatchedShowGenre)[number];
+  (typeof flixpatrolMostWatchedMovieGenre)[number] | (typeof flixpatrolMostWatchedShowGenre)[number];
 export type FlixPatrolMostHours = z.infer<typeof FlixPatrolMostHoursSchema>;
 export type FlixPatrolMostHoursPeriod = z.infer<typeof FlixPatrolMostHoursPeriodSchema>;
 export type FlixPatrolMostHoursLanguage = z.infer<typeof FlixPatrolMostHoursLanguageSchema>;
