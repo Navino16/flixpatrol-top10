@@ -72,10 +72,21 @@ jobs:
       - name: Run FlixPatrol drift suite
         env:
           E2E_FLARESOLVERR_URL: http://127.0.0.1:${{ env.FLARESOLVERR_PORT }}/v1
+          E2E_DUMP_DIR: drift-pages
           NO_COLOR: '1'
         run: |
           set -o pipefail
           npm run test:e2e 2>&1 | tee drift.log
+
+      # The HTML the suite read, so a red run can be diagnosed without fetching again.
+      - name: Upload fetched pages
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: drift-pages
+          path: drift-pages/
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Dump FlareSolverr logs on failure
         if: failure()
@@ -97,17 +108,22 @@ jobs:
             echo "::warning::DISCORD_WEBHOOK is not configured: this drift failure was not notified"
             exit 0
           fi
+          TITLE='FlixPatrol markup drift detected'
           BODY=''
           if [ -f drift.log ]; then
             BODY=$(grep -E '^[[:space:]]*(×|FAIL)' drift.log | head -n 10 | cut -c1-180)
+            # Thrown by the suite bootstrap when FlareSolverr gets no page: access, not drift.
+            if grep -q 'the site may be down or blocking' drift.log; then
+              TITLE='FlixPatrol unreachable (Cloudflare challenge or outage)'
+            fi
           fi
           if [ -z "$BODY" ]; then
             BODY='The drift job failed before it could report any assertion (FlareSolverr, install or network).'
           fi
           PAYLOAD=$(jq -n \
-            --arg title 'FlixPatrol markup drift detected' \
+            --arg title "$TITLE" \
             --arg url "$RUN_URL" \
-            --arg description "$(printf 'The weekly FlixPatrol canary failed. Assertions that drifted:\n```\n%s\n```' "$BODY")" \
+            --arg description "$(printf 'The weekly FlixPatrol canary failed:\n```\n%s\n```' "$BODY")" \
             '{embeds: [{title: $title, url: $url, description: $description, color: 15158332}]}')
           curl -sS -H 'Content-Type: application/json' -d "$PAYLOAD" "$WEBHOOK_URL"
 

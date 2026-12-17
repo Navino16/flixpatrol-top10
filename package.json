@@ -1,6 +1,6 @@
 {
   "name": "flixpatrol-top10",
-  "version": "4.1.1",
+  "version": "4.1.2",
   "description": "Scrape top 10 lists from FlixPatrol and sync them to Floppy or mdblist",
   "main": "app.js",
   "scripts": {
@@ -25,7 +25,7 @@
   "author": "Navino16",
   "license": "GPL-3.0",
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.1.0",
     "@vercel/ncc": "^0.45.0",

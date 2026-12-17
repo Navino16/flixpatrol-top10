@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { FlareSolverrClient } from '../../src/FlareSolverr';
@@ -10,6 +12,7 @@ import {
   mostWatchedExpression,
   parseDetailPage,
   parseTop10Page,
+  hasWeeklySection,
   parseWeeklySection,
   parseWeeklyWeekIndex,
   toCanonicalTitlePath,
@@ -55,6 +58,9 @@ import type {
  */
 const flareSolverrUrl = process.env.E2E_FLARESOLVERR_URL ?? '';
 
+/** When set, every fetched page is written there, for the workflow to keep as an artifact. */
+const dumpDir = process.env.E2E_DUMP_DIR ?? '';
+
 const BASE_URL = 'https://flixpatrol.com';
 
 /** Politeness delay between two FlixPatrol page loads. */
@@ -62,13 +68,13 @@ const REQUEST_DELAY_MS = 1500;
 
 /**
  * Hard ceiling on live page loads, asserted at the end. It sits two slots above
- * what the tables below plan plus the two pages the "Weekly" bootstrap step
- * fetches (`/hours/` and one country page derived from it) and no more, that
+ * what the tables below plan plus the most the "Weekly" bootstrap step fetches
+ * (`/hours/`, one country page and up to two Amazon Prime week pages) and no more, that
  * margin being what lets the assertion tell "someone added a page" from
  * "something is re-fetching". Raising it must stay a deliberate act visible in
  * a diff.
  */
-const REQUEST_BUDGET = 35;
+const REQUEST_BUDGET = 37;
 
 /** Whole-suite budget: every page load, the first of which solves a challenge. */
 const BOOTSTRAP_TIMEOUT_MS = 600_000;
@@ -316,6 +322,17 @@ const LISTING_PATHS: readonly string[] = Array.from(
   ]),
 );
 
+const WEEKLY_LANGUAGES = ['English', 'Not English'] as const;
+
+const weeklyWorldHeadings = (platform: 'Netflix' | 'Amazon Prime'): string[] =>
+  MEDIA_TYPES.flatMap((type) => WEEKLY_LANGUAGES.map((lang) => `${platform} TOP 10 ${type} (in ${lang})`));
+
+/**
+ * Amazon Prime publishes its weekly data two to three weeks late, so its own page for
+ * the latest indexed week is usually empty and points at the weeks it does have.
+ */
+const AMAZON_LATEST_WEEK_LINK = '//p[contains(., "most recent data we have")]/a[1]/@href';
+
 /** Shape of a listing href, e.g. `/title/inception/` or `/title/damsel-2024/hours/`. */
 const TITLE_HREF = /^\/title\/[^/]+\//;
 
@@ -406,6 +423,9 @@ const firstMatchingRung = (expressions: string[], html: string): number =>
 const publishesChart = (type: FlixPatrolType, html: string): boolean =>
   matches(`//h3[normalize-space(.) = "TOP 10 ${type}"]`, html).length > 0;
 
+const publishesKidsChart = (type: FlixPatrolType, html: string): boolean =>
+  matches(`//h3[normalize-space(.) = "TOP 10 Kids ${type}"]`, html).length > 0;
+
 interface Top10Case {
   path: string;
   type: FlixPatrolType;
@@ -459,6 +479,8 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
   let requestCount = 0;
   /** The one weekly country page fetched, resolved at bootstrap from the live week index. */
   let weeklyCountryPath: string;
+  /** The most recent Amazon Prime week that carries data, resolved at bootstrap. */
+  let amazonWeeklyPath: string;
 
   const page = (path: string): string => {
     const html = pages.get(path);
@@ -489,6 +511,11 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
       throw new Error(`FlixPatrol returned nothing for ${path} — the site may be down or blocking`);
     }
     pages.set(path, html);
+    if (dumpDir !== '') {
+      // Lets a red run be diagnosed from the HTML it actually read, with no extra request.
+      await mkdir(dumpDir, { recursive: true });
+      await writeFile(join(dumpDir, `${path.replace(/[^a-z0-9-]+/gi, '_')}.html`), html);
+    }
     return html;
   };
 
@@ -542,6 +569,17 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
     }
     weeklyCountryPath = buildWeeklyCountryPath('netflix', week, 'france');
     await fetchPage(weeklyCountryPath);
+
+    const amazonWeek = parseWeeklyWeekIndex('amazon-prime', weeklyIndexHtml);
+    if (amazonWeek === null) {
+      throw new Error(`${WEEKLY_INDEX_PATH} carries no amazon-prime week index`);
+    }
+    amazonWeeklyPath = `/hours/amazon-prime/${amazonWeek}/`;
+    const amazonIndexedHtml = await fetchPage(amazonWeeklyPath);
+    if (!hasWeeklySection(weeklyWorldHeadings('Amazon Prime')[0], amazonIndexedHtml)) {
+      amazonWeeklyPath = matches(AMAZON_LATEST_WEEK_LINK, amazonIndexedHtml)[0] ?? amazonWeeklyPath;
+      await fetchPage(amazonWeeklyPath);
+    }
   }, BOOTSTRAP_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -596,7 +634,6 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
       // expression is reaching into neighbouring markup.
       expect(hrefs).toHaveLength(10);
       expect(hrefs.every((href) => DIRECT_TITLE_HREF.test(href))).toBe(true);
-      expect(new Set(hrefs).size).toBe(10);
     });
   });
 
@@ -639,7 +676,7 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
         } else {
           expect(hrefs).toHaveLength(10);
         }
-        expect(new Set(hrefs).size).toBe(hrefs.length);
+        // No uniqueness check: a chart may list the same title twice (two seasons share one slug).
         expect(hrefs.every((href) => DIRECT_TITLE_HREF.test(href))).toBe(true);
       },
     );
@@ -673,15 +710,29 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
   });
 
   describe('Top 10 Kids', () => {
-    it.for(top10KidsCases)('$path — the STRICT rung matches for Kids $type, not its fallback', ({ path, type }) => {
-      const expressions = top10KidsExpressions(type);
-      expect(expressions).toHaveLength(2);
-      const html = page(path);
-      expect(firstMatchingRung(expressions, html)).toBe(0);
-      const hrefs = matches(expressions[0], html);
-      expect(hrefs).toHaveLength(10);
-      expect(new Set(hrefs).size).toBe(10);
-      expect(hrefs.every((href) => DIRECT_TITLE_HREF.test(href))).toBe(true);
+    it.for(top10KidsCases)(
+      '$path — the STRICT rung matches for Kids $type, not its fallback',
+      ({ path, type }, ctx) => {
+        const expressions = top10KidsExpressions(type);
+        expect(expressions).toHaveLength(2);
+        const html = page(path);
+        if (!publishesKidsChart(type, html)) {
+          // One country occasionally skips a Kids chart for a day; drift on every page is caught below.
+          ctx.skip(`${path} publishes no "TOP 10 Kids ${type}" chart that day: no drift signal for this case`);
+          return;
+        }
+        expect(firstMatchingRung(expressions, html)).toBe(0);
+        const hrefs = matches(expressions[0], html);
+        expect(hrefs).toHaveLength(10);
+        expect(hrefs.every((href) => DIRECT_TITLE_HREF.test(href))).toBe(true);
+      },
+    );
+
+    it.for(MEDIA_TYPES)('at least one country still publishes a "TOP 10 Kids %s" heading', (type) => {
+      expect(
+        TOP10_KIDS_PATHS.some((path) => publishesKidsChart(type, page(path))),
+        `no page among ${TOP10_KIDS_PATHS.join(', ')} carries the heading: it was reworded or moved`,
+      ).toBe(true);
     });
   });
 
@@ -781,16 +832,26 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
   });
 
   describe('Weekly', () => {
-    it('/hours/ still serves the eight world sections', () => {
-      const html = page(WEEKLY_INDEX_PATH);
-      for (const platform of ['Netflix', 'Amazon Prime']) {
-        for (const type of ['Movies', 'TV Shows']) {
-          for (const lang of ['English', 'Not English']) {
-            const heading = `${platform} TOP 10 ${type} (in ${lang})`;
-            expect(parseWeeklySection(heading, html).length, heading).toBeGreaterThanOrEqual(10);
-          }
-        }
-      }
+    /** Every section is counted before asserting, so one red line names them all. */
+    const expectFullSections = (headings: string[], path: string): void => {
+      const html = page(path);
+      const counts = headings.map((heading) => ({ heading, rows: parseWeeklySection(heading, html).length }));
+      const report = counts
+        .map(({ heading, rows }) => `${heading}: ${rows}${hasWeeklySection(heading, html) ? '' : ' (heading absent)'}`)
+        .join('; ');
+      expect(
+        counts.every(({ rows }) => rows >= 10),
+        `${path} — ${report}`,
+      ).toBe(true);
+    };
+
+    // Netflix only: /hours/ shows the last calendar week, which Amazon Prime has not published yet as a rule.
+    it('/hours/ still serves the four Netflix world sections', () => {
+      expectFullSections(weeklyWorldHeadings('Netflix'), WEEKLY_INDEX_PATH);
+    });
+
+    it('the latest week Amazon Prime published still serves its four sections', () => {
+      expectFullSections(weeklyWorldHeadings('Amazon Prime'), amazonWeeklyPath);
     });
 
     it('/hours/ still carries the netflix week index', () => {
@@ -847,7 +908,9 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
     });
 
     it('years parsed across distinct titles are NOT all identical', () => {
-      const parsed = [...details.values()].map((derived) => parseDetailPage(derived.html));
+      // Per distinct page, not per spec: two listings may well share their first title.
+      const byPath = new Map([...details.values()].map((derived) => [derived.path, derived.html]));
+      const parsed = [...byPath.values()].map((html) => parseDetailPage(html));
       const years = parsed.map((derived) => derived.year);
       expect(years.every((year) => year !== null)).toBe(true);
       // Unrelated titles from unrelated charts sharing one year means the year is
