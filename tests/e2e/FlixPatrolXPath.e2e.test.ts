@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { FlareSolverrClient } from '../../src/FlareSolverr';
@@ -54,6 +56,9 @@ import type {
  * and the request count is asserted against a hard budget: someone else's server.
  */
 const flareSolverrUrl = process.env.E2E_FLARESOLVERR_URL ?? '';
+
+/** When set, every fetched page is written there, for the workflow to keep as an artifact. */
+const dumpDir = process.env.E2E_DUMP_DIR ?? '';
 
 const BASE_URL = 'https://flixpatrol.com';
 
@@ -489,6 +494,11 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
       throw new Error(`FlixPatrol returned nothing for ${path} — the site may be down or blocking`);
     }
     pages.set(path, html);
+    if (dumpDir !== '') {
+      // Lets a red run be diagnosed from the HTML it actually read, with no extra request.
+      await mkdir(dumpDir, { recursive: true });
+      await writeFile(join(dumpDir, `${path.replace(/[^a-z0-9-]+/gi, '_')}.html`), html);
+    }
     return html;
   };
 

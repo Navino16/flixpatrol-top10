@@ -72,10 +72,21 @@ jobs:
       - name: Run FlixPatrol drift suite
         env:
           E2E_FLARESOLVERR_URL: http://127.0.0.1:${{ env.FLARESOLVERR_PORT }}/v1
+          E2E_DUMP_DIR: drift-pages
           NO_COLOR: '1'
         run: |
           set -o pipefail
           npm run test:e2e 2>&1 | tee drift.log
+
+      # The HTML the suite read, so a red run can be diagnosed without fetching again.
+      - name: Upload fetched pages
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: drift-pages
+          path: drift-pages/
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Dump FlareSolverr logs on failure
         if: failure()
