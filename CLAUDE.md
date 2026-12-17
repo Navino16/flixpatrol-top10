@@ -106,7 +106,9 @@ CI, Renovate, labels, the ruleset and the issue/PR templates come from the
   the `debian:bookworm-slim` runtime stage copies `bin/flixpatrol-top10-linux-${TARGETARCH}`. It
   runs as the non-root `flixpatrol` user (uid 1000) with a real home, because pkg extracts impit's
   `.node` under `$HOME/.cache/pkg` at startup. `.dockerignore` whitelists the build inputs only.
-- `flixpatrol-drift.yml` (weekly FlixPatrol canary) is the project's own; `scheduled.yml`,
+- `flixpatrol-drift.yml` (weekly FlixPatrol canary) is the project's own. Its schedule runs the copy on `main`, so a
+  change to it or to its suite only takes effect at the next release. It keeps every page it read as the `drift-pages`
+  artifact (14 days, written by the suite when `E2E_DUMP_DIR` is set), so a red run is diagnosed without fetching again; `scheduled.yml`,
   `close-issues.yml` and `labels.yml` are the kit's templates.
 - The Node version lives in `.nvmrc`, which every workflow reads; the `Dockerfile` build stage
   (`node:<major>-bookworm-slim`) and the `pkg.targets` of `package.json` (`node<major>-*`) must
@@ -234,7 +236,8 @@ An abort checkpoint honours `SIGTERM`/`SIGINT` right before each `pushToList` �
 - HTML parsing via JSDOM with XPath expressions
 - Returns `MediaItem[]` (title + year) and knows nothing about any backend. The Top10 `fallback` triggers when the *page* yields an empty chart (the location exists but has no rankings), not when the page is dead. A dead page — the location does not exist for that platform (e.g. Hulu + Russia) — is detected by `assertPageExists` as a `FlixPatrolPageNotFoundError` and skips the entry, leaving the list untouched rather than falling back, which would silently write the fallback location's content under a misconfigured list name
 - File-system caching with `file-system-cache` (SHA1 keys, TTL-based) under `<Cache.savePath>/details`. The second level, `<Cache.savePath>/resolution-<backend>`, lives in `src/Targets/ResolutionCache.ts`. The 2.x `movies/` and `tv-shows/` directories are orphaned; `Utils.warnAboutOrphanedCaches()` names them once at startup and never deletes them
-- `getWeekly` memoizes `/hours/` (`weeklyIndexHtml`) for the lifetime of the `FlixPatrol` instance: that one page serves all eight world sections (2 platforms x 2 types x 2 languages) and carries the week index a country URL is built from, so a run with several `FlixPatrolWeekly` entries fetches it once. World mode costs one fetch; country mode a second, for the country page itself. The memo is never cleared mid-instance — `runPipeline.ts` builds one `FlixPatrol` per run, so a stale week index cannot outlive the run it was read in
+- `getWeekly` memoizes `/hours/` (`weeklyIndexHtml`) for the lifetime of the `FlixPatrol` instance: that one page serves the world sections of the last calendar week (2 types x 2 languages per platform) and carries the week index a country URL is built from, so a run with several `FlixPatrolWeekly` entries fetches it once. World mode costs one fetch; country mode a second, for the country page itself. The memo is never cleared mid-instance — `runPipeline.ts` builds one `FlixPatrol` per run, so a stale week index cannot outlive the run it was read in
+- Amazon Prime publishes its weekly data two to three weeks late, and irregularly: its sections are usually absent from `/hours/`, and `/hours/amazon-prime/{week}/` for a recent week answers "Amazon Prime hasn't published data for this week" with links to the weeks it has. A world `amazon-prime` `FlixPatrolWeekly` entry therefore mostly gets nothing, warns, and leaves its list untouched
 - A non-`world` `FlixPatrolWeekly` entry whose platform has no week in that index is a dead FlixPatrol path, not a fetch failure: `getWeekly` throws `FlixPatrolPageNotFoundError('/hours/{platform}/', ...)` rather than the base `FlixPatrolError`, so `skipIfDeadPath` skips just that entry. That per-platform path (`/hours/netflix/`) is distinct from `/hours/` itself, thrown by `getWeeklyIndexPage` when the index page is the dead one
 
 **`src/Utils/GetAndValidateConfigs.ts`** - Configuration validation:

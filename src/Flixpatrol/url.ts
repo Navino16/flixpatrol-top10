@@ -25,7 +25,7 @@ export function buildMostWatchedPath(config: FlixPatrolMostWatched, type: FlixPa
   return `/hours/netflix/${config.year}/world/${segment}/`;
 }
 
-/** The one page that serves every platform's latest week; also carries the week index. */
+/** The one page that serves every platform's last calendar week; also carries the week index. */
 export const WEEKLY_INDEX_PATH = '/hours/';
 
 export function buildWeeklyCountryPath(platform: FlixPatrolWeeklyPlatform, week: string, country: string): string {

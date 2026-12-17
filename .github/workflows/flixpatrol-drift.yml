@@ -108,17 +108,22 @@ jobs:
             echo "::warning::DISCORD_WEBHOOK is not configured: this drift failure was not notified"
             exit 0
           fi
+          TITLE='FlixPatrol markup drift detected'
           BODY=''
           if [ -f drift.log ]; then
             BODY=$(grep -E '^[[:space:]]*(×|FAIL)' drift.log | head -n 10 | cut -c1-180)
+            # Thrown by the suite bootstrap when FlareSolverr gets no page: access, not drift.
+            if grep -q 'the site may be down or blocking' drift.log; then
+              TITLE='FlixPatrol unreachable (Cloudflare challenge or outage)'
+            fi
           fi
           if [ -z "$BODY" ]; then
             BODY='The drift job failed before it could report any assertion (FlareSolverr, install or network).'
           fi
           PAYLOAD=$(jq -n \
-            --arg title 'FlixPatrol markup drift detected' \
+            --arg title "$TITLE" \
             --arg url "$RUN_URL" \
-            --arg description "$(printf 'The weekly FlixPatrol canary failed. Assertions that drifted:\n```\n%s\n```' "$BODY")" \
+            --arg description "$(printf 'The weekly FlixPatrol canary failed:\n```\n%s\n```' "$BODY")" \
             '{embeds: [{title: $title, url: $url, description: $description, color: 15158332}]}')
           curl -sS -H 'Content-Type: application/json' -d "$PAYLOAD" "$WEBHOOK_URL"
 
