@@ -11,6 +11,8 @@ import {
   parseTop10Page,
   parseWeeklySection,
   parseWeeklyWeekIndex,
+  parseWeeklyLatestPublishedWeek,
+  resolveLatestPublishedWeek,
   hasWeeklySection,
   isNotFoundPage,
   toCanonicalTitlePath,
@@ -530,5 +532,90 @@ describe('parseWeeklyWeekIndex', () => {
 
   it('returns null when the platform has no week link', () => {
     expect(parseWeeklyWeekIndex('netflix', '<div></div>')).toBeNull();
+  });
+});
+
+// Reduced from /hours/amazon-prime/2026-050/ as served on 2026-12-17: the week selector
+// links the unpublished weeks too, only the notice names the ones with data.
+const unpublishedAmazonWeekHtml = `
+<a href="/hours/amazon-prime/2026-050/">Week 50</a>
+<a href="/hours/amazon-prime/2026-049/">Week 49</a>
+<div class="text-sm text-gray-400">Updated every Tuesday, last on December 16, 2026.</div>
+<p>Amazon Prime hasn't published data for this week.</p>
+<p>See the most recent data we have: <a href="/hours/amazon-prime/2026-047/">Week 47</a>,
+<a href="/hours/amazon-prime/2026-046/">Week 46</a> and <a href="/hours/amazon-prime/2026-045/">Week 45</a>.</p>`;
+
+const publishedAmazonWeekHtml = `
+<h2 class="text-h2">Amazon Prime TOP 10 Movies (in English) Official Rankings</h2>
+<table class="card-table"><tr><td><a href="/title/amazon-one/rankings/">Amazon One</a></td></tr></table>`;
+
+describe('parseWeeklyLatestPublishedWeek', () => {
+  it('returns the latest week the notice links, not a week of the selector', () => {
+    expect(parseWeeklyLatestPublishedWeek('amazon-prime', unpublishedAmazonWeekHtml)).toBe('2026-047');
+  });
+
+  it('does not depend on the order of the links', () => {
+    const html =
+      '<p>See the most recent data we have: <a href="/hours/amazon-prime/2026-045/">Week 45</a>, ' +
+      '<a href="/hours/amazon-prime/2026-047/">Week 47</a>.</p>';
+    expect(parseWeeklyLatestPublishedWeek('amazon-prime', html)).toBe('2026-047');
+  });
+
+  it('returns null on a week that carries data', () => {
+    expect(parseWeeklyLatestPublishedWeek('amazon-prime', publishedAmazonWeekHtml)).toBeNull();
+  });
+});
+
+describe('resolveLatestPublishedWeek', () => {
+  const indexHtml = '<a href="/hours/amazon-prime/2026-050/">Amazon Prime</a>';
+
+  const fakeFetch = (pages: Record<string, string>) => {
+    const fetched: string[] = [];
+    const fetchPage = async (path: string): Promise<string> => {
+      fetched.push(path);
+      return pages[path] ?? '';
+    };
+    return { fetched, fetchPage };
+  };
+
+  it('follows the notice of an unpublished week to the latest published one', async () => {
+    const { fetched, fetchPage } = fakeFetch({
+      '/hours/amazon-prime/2026-050/': unpublishedAmazonWeekHtml,
+      '/hours/amazon-prime/2026-047/': publishedAmazonWeekHtml,
+    });
+
+    const page = await resolveLatestPublishedWeek('amazon-prime', indexHtml, fetchPage);
+
+    expect(page).toEqual({ path: '/hours/amazon-prime/2026-047/', html: publishedAmazonWeekHtml });
+    expect(parseWeeklySection('Amazon Prime TOP 10 Movies (in English)', page?.html ?? '')).toEqual([
+      '/title/amazon-one/rankings/',
+    ]);
+    expect(fetched).toEqual(['/hours/amazon-prime/2026-050/', '/hours/amazon-prime/2026-047/']);
+  });
+
+  it('keeps the indexed week when it carries data, with a single fetch', async () => {
+    const { fetched, fetchPage } = fakeFetch({ '/hours/amazon-prime/2026-050/': publishedAmazonWeekHtml });
+
+    const page = await resolveLatestPublishedWeek('amazon-prime', indexHtml, fetchPage);
+
+    expect(page).toEqual({ path: '/hours/amazon-prime/2026-050/', html: publishedAmazonWeekHtml });
+    expect(fetched).toEqual(['/hours/amazon-prime/2026-050/']);
+  });
+
+  it('does not refetch a notice pointing at the indexed week itself', async () => {
+    const selfLinking = '<p>See the most recent data we have: <a href="/hours/amazon-prime/2026-050/">Week 50</a>.</p>';
+    const { fetched, fetchPage } = fakeFetch({ '/hours/amazon-prime/2026-050/': selfLinking });
+
+    const page = await resolveLatestPublishedWeek('amazon-prime', indexHtml, fetchPage);
+
+    expect(page?.path).toBe('/hours/amazon-prime/2026-050/');
+    expect(fetched).toHaveLength(1);
+  });
+
+  it('returns null without fetching when the index lists no week for the platform', async () => {
+    const { fetched, fetchPage } = fakeFetch({});
+
+    expect(await resolveLatestPublishedWeek('amazon-prime', '<div></div>', fetchPage)).toBeNull();
+    expect(fetched).toEqual([]);
   });
 });

@@ -15,6 +15,7 @@ import {
   hasWeeklySection,
   parseWeeklySection,
   parseWeeklyWeekIndex,
+  resolveLatestPublishedWeek,
   toCanonicalTitlePath,
   top10Expressions,
   top10KidsExpressions,
@@ -327,12 +328,6 @@ const WEEKLY_LANGUAGES = ['English', 'Not English'] as const;
 const weeklyWorldHeadings = (platform: 'Netflix' | 'Amazon Prime'): string[] =>
   MEDIA_TYPES.flatMap((type) => WEEKLY_LANGUAGES.map((lang) => `${platform} TOP 10 ${type} (in ${lang})`));
 
-/**
- * Amazon Prime publishes its weekly data two to three weeks late, so its own page for
- * the latest indexed week is usually empty and points at the weeks it does have.
- */
-const AMAZON_LATEST_WEEK_LINK = '//p[contains(., "most recent data we have")]/a[1]/@href';
-
 /** Shape of a listing href, e.g. `/title/inception/` or `/title/damsel-2024/hours/`. */
 const TITLE_HREF = /^\/title\/[^/]+\//;
 
@@ -570,16 +565,12 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
     weeklyCountryPath = buildWeeklyCountryPath('netflix', week, 'france');
     await fetchPage(weeklyCountryPath);
 
-    const amazonWeek = parseWeeklyWeekIndex('amazon-prime', weeklyIndexHtml);
-    if (amazonWeek === null) {
+    // The resolution production runs, so the canary checks the very page the lists are read from.
+    const amazonPage = await resolveLatestPublishedWeek('amazon-prime', weeklyIndexHtml, fetchPage);
+    if (amazonPage === null) {
       throw new Error(`${WEEKLY_INDEX_PATH} carries no amazon-prime week index`);
     }
-    amazonWeeklyPath = `/hours/amazon-prime/${amazonWeek}/`;
-    const amazonIndexedHtml = await fetchPage(amazonWeeklyPath);
-    if (!hasWeeklySection(weeklyWorldHeadings('Amazon Prime')[0], amazonIndexedHtml)) {
-      amazonWeeklyPath = matches(AMAZON_LATEST_WEEK_LINK, amazonIndexedHtml)[0] ?? amazonWeeklyPath;
-      await fetchPage(amazonWeeklyPath);
-    }
+    amazonWeeklyPath = amazonPage.path;
   }, BOOTSTRAP_TIMEOUT_MS);
 
   afterAll(async () => {
