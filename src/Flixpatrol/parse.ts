@@ -6,6 +6,7 @@ import type {
   FlixPatrolType,
   FlixPatrolWeeklyPlatform,
 } from '../types';
+import { buildWeeklyWeekPath } from './url';
 
 /**
  * Pure parsing layer for FlixPatrol pages: HTML string in, plain data out.
@@ -319,4 +320,41 @@ export function parseWeeklyWeekIndex(platform: FlixPatrolWeeklyPlatform, html: s
   }
   weeks.sort();
   return weeks[weeks.length - 1];
+}
+
+/** The notice a week Amazon Prime has not published yet carries, linking the weeks it has. */
+export const WEEKLY_LATEST_PUBLISHED_LINKS = '//p[contains(., "most recent data we have")]/a/@href';
+
+/** Latest week named by that notice, or null when the page has none (it carries data). */
+export function parseWeeklyLatestPublishedWeek(platform: FlixPatrolWeeklyPlatform, html: string): string | null {
+  return parseWeeklyWeekIndex(platform, parsePage(WEEKLY_LATEST_PUBLISHED_LINKS, html).join(' '));
+}
+
+export interface WeeklyPage {
+  path: string;
+  html: string;
+}
+
+/**
+ * Amazon Prime publishes its weekly data 2-3 weeks late: the latest week of the index is
+ * usually empty and links the weeks it does have, so one hop reaches the latest of those.
+ * Null when the index lists no week for the platform. Shared with the drift canary.
+ */
+export async function resolveLatestPublishedWeek(
+  platform: FlixPatrolWeeklyPlatform,
+  indexHtml: string,
+  fetchPage: (path: string) => Promise<string>,
+): Promise<WeeklyPage | null> {
+  const week = parseWeeklyWeekIndex(platform, indexHtml);
+  if (week === null) {
+    return null;
+  }
+  const path = buildWeeklyWeekPath(platform, week);
+  const html = await fetchPage(path);
+  const published = parseWeeklyLatestPublishedWeek(platform, html);
+  if (published === null || published === week) {
+    return { path, html };
+  }
+  const publishedPath = buildWeeklyWeekPath(platform, published);
+  return { path: publishedPath, html: await fetchPage(publishedPath) };
 }

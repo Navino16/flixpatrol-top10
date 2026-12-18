@@ -28,6 +28,10 @@ export function buildMostWatchedPath(config: FlixPatrolMostWatched, type: FlixPa
 /** The one page that serves every platform's last calendar week; also carries the week index. */
 export const WEEKLY_INDEX_PATH = '/hours/';
 
+export function buildWeeklyWeekPath(platform: FlixPatrolWeeklyPlatform, week: string): string {
+  return `/hours/${platform}/${week}/`;
+}
+
 export function buildWeeklyCountryPath(platform: FlixPatrolWeeklyPlatform, week: string, country: string): string {
   return `/hours/${platform}/${week}/${country}/`;
 }

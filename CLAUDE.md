@@ -236,8 +236,8 @@ An abort checkpoint honours `SIGTERM`/`SIGINT` right before each `pushToList` �
 - HTML parsing via JSDOM with XPath expressions
 - Returns `MediaItem[]` (title + year) and knows nothing about any backend. The Top10 `fallback` triggers when the *page* yields an empty chart (the location exists but has no rankings), not when the page is dead. A dead page — the location does not exist for that platform (e.g. Hulu + Russia) — is detected by `assertPageExists` as a `FlixPatrolPageNotFoundError` and skips the entry, leaving the list untouched rather than falling back, which would silently write the fallback location's content under a misconfigured list name
 - File-system caching with `file-system-cache` (SHA1 keys, TTL-based) under `<Cache.savePath>/details`. The second level, `<Cache.savePath>/resolution-<backend>`, lives in `src/Targets/ResolutionCache.ts`. The 2.x `movies/` and `tv-shows/` directories are orphaned; `Utils.warnAboutOrphanedCaches()` names them once at startup and never deletes them
-- `getWeekly` memoizes `/hours/` (`weeklyIndexHtml`) for the lifetime of the `FlixPatrol` instance: that one page serves the world sections of the last calendar week (2 types x 2 languages per platform) and carries the week index a country URL is built from, so a run with several `FlixPatrolWeekly` entries fetches it once. World mode costs one fetch; country mode a second, for the country page itself. The memo is never cleared mid-instance — `runPipeline.ts` builds one `FlixPatrol` per run, so a stale week index cannot outlive the run it was read in
-- Amazon Prime publishes its weekly data two to three weeks late, and irregularly: its sections are usually absent from `/hours/`, and `/hours/amazon-prime/{week}/` for a recent week answers "Amazon Prime hasn't published data for this week" with links to the weeks it has. A world `amazon-prime` `FlixPatrolWeekly` entry therefore mostly gets nothing, warns, and leaves its list untouched
+- `getWeekly` memoizes `/hours/` (`weeklyIndexHtml`) for the lifetime of the `FlixPatrol` instance: that one page serves the Netflix world sections of the last calendar week (2 types x 2 languages) and carries the week index a country URL is built from, so a run with several `FlixPatrolWeekly` entries fetches it once. Netflix world mode costs one fetch; country mode a second, for the country page itself. The memo is never cleared mid-instance — `runPipeline.ts` builds one `FlixPatrol` per run, so a stale week index cannot outlive the run it was read in
+- Amazon Prime publishes its weekly data two to three weeks late, and irregularly: `/hours/` carries no Amazon section, and `/hours/amazon-prime/{week}/` for the latest indexed week usually answers "Amazon Prime hasn't published data for this week. See the most recent data we have: Week 47, …". A world `amazon-prime` entry therefore reads the page `resolveLatestPublishedWeek` (`src/Flixpatrol/parse.ts`) returns: the latest indexed week, or, when it carries that notice, one hop to the latest week the notice links. The result is memoized per instance (`amazonWeeklyPage`), so it costs one or two extra fetches per run, not per entry. No Amazon week in the index is a dead path (`/hours/amazon-prime/`), like a country entry; a resolved page without sections only warns and leaves the list untouched. The drift canary calls the same function, so it checks the very page production reads
 - A non-`world` `FlixPatrolWeekly` entry whose platform has no week in that index is a dead FlixPatrol path, not a fetch failure: `getWeekly` throws `FlixPatrolPageNotFoundError('/hours/{platform}/', ...)` rather than the base `FlixPatrolError`, so `skipIfDeadPath` skips just that entry. That per-platform path (`/hours/netflix/`) is distinct from `/hours/` itself, thrown by `getWeeklyIndexPage` when the index page is the dead one
 
 **`src/Utils/GetAndValidateConfigs.ts`** - Configuration validation:
@@ -439,7 +439,7 @@ second expression is its normal path, not an error case:
 //div[@id="{sectionId}"]//table[@class="card-table"]//a[@class="flex gap-2 group items-center"]/@href
 ```
 
-**Weekly** (`/hours/` and its per-country pages) — `weeklySectionExpression`, one expression per
+**Weekly** (`/hours/`, the Amazon Prime week pages and the per-country pages) — `weeklySectionExpression`, one expression per
 heading, anchored on the `<h2>` text rather than the anchor's class:
 ```xpath
 //h2[contains(., "{heading}")]/following::table[1]//a[starts-with(@href,"/title/")]/@href
@@ -451,7 +451,8 @@ expression matches zero anchors, measured with JSDOM against a real page (0 vs. 
 Tailwind class order has already drifted once (see MostHours above); the `<h2>` heading is
 editorial text FlixPatrol has far less reason to touch, which is why this family anchors there
 instead. `{heading}` is built by `weeklyHeadings` (`src/Flixpatrol/url.ts`): `"{Platform} TOP 10
-{type} (in {English|Not English})"` on the worldwide page, `"TOP 10 {type} Official Rankings"` on
+{type} (in {English|Not English})"` on the worldwide pages (an Amazon week page appends " Official Rankings", which
+`contains()` absorbs), `"TOP 10 {type} Official Rankings"` on
 a country page.
 
 **Detail page (title)** — `FlixPatrol.parseDetailTitle`, anchored on `div.info-grid-header`,
