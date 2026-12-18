@@ -3,6 +3,7 @@ import {
   buildMostWatchedPath,
   WEEKLY_INDEX_PATH,
   buildWeeklyCountryPath,
+  buildWeeklyWeekPath,
   weeklyHeadings,
 } from '../../src/Flixpatrol/url';
 import type { FlixPatrolMostWatched, FlixPatrolWeekly } from '../../src/types';
@@ -115,6 +116,12 @@ describe('buildWeeklyCountryPath', () => {
   // Verified as a non-empty HTTP 200 against the live site. See spec §2.
   it('builds the country path', () => {
     expect(buildWeeklyCountryPath('netflix', '2026-037', 'france')).toBe('/hours/netflix/2026-037/france/');
+  });
+});
+
+describe('buildWeeklyWeekPath', () => {
+  it('builds the worldwide page of one week', () => {
+    expect(buildWeeklyWeekPath('amazon-prime', '2026-047')).toBe('/hours/amazon-prime/2026-047/');
   });
 });
 

@@ -9,6 +9,7 @@ import type {
   FlixPatrolPopular,
   FlixPatrolTop10,
   FlixPatrolWeekly,
+  FlixPatrolWeeklyPlatform,
   CacheOptions,
   FlixPatrolOptions,
   FlixPatrolTop10Location,
@@ -23,7 +24,7 @@ import {
   flixpatrolPopularPlatform,
   flixpatrolConfigType,
 } from '../types';
-import type { FlixPatrolMatchResult } from './parse';
+import type { FlixPatrolMatchResult, WeeklyPage } from './parse';
 import {
   parseDetailPage,
   parseMostHoursPage,
@@ -35,6 +36,7 @@ import {
   parseWeeklySection,
   hasWeeklySection,
   parseWeeklyWeekIndex,
+  resolveLatestPublishedWeek,
   toCanonicalTitlePath,
 } from './parse';
 import { buildMostWatchedPath, buildWeeklyCountryPath, weeklyHeadings, WEEKLY_INDEX_PATH } from './url';
@@ -53,6 +55,8 @@ export class FlixPatrol {
 
   /** Scoped to the instance, which lives exactly one run (runPipeline.ts builds it). */
   private weeklyIndexHtml: string | null = null;
+
+  private amazonWeeklyPage: WeeklyPage | null = null;
 
   constructor(cacheOptions: CacheOptions, options: FlixPatrolOptions = {}, flareSolverr?: FlareSolverrClient) {
     this.options.url = options.url || 'https://flixpatrol.com';
@@ -324,30 +328,53 @@ export class FlixPatrol {
     return html;
   }
 
+  private async getWeeklyPage(path: string): Promise<string> {
+    const html = await this.getFlixPatrolHTMLPage(path);
+    if (html === null) {
+      throw new FlixPatrolError(`Unable to get FlixPatrol weekly page ${path}`);
+    }
+    FlixPatrol.assertPageExists(html, path);
+    return html;
+  }
+
+  /** Not a fetch failure: the platform is simply absent from the /hours/ index, a dead-path skip. */
+  private static noWeeklyIndexFor(platform: FlixPatrolWeeklyPlatform): FlixPatrolPageNotFoundError {
+    const deadPath = `/hours/${platform}/`;
+    return new FlixPatrolPageNotFoundError(
+      deadPath,
+      `FlixPatrol lists no weekly page for ${platform} — treating ${deadPath} as dead`,
+    );
+  }
+
+  /** /hours/ no longer carries Amazon Prime, which publishes weeks late: see resolveLatestPublishedWeek. */
+  private async getAmazonWeeklyPage(indexHtml: string): Promise<WeeklyPage> {
+    if (this.amazonWeeklyPage !== null) {
+      return this.amazonWeeklyPage;
+    }
+    const page = await resolveLatestPublishedWeek('amazon-prime', indexHtml, (path) => this.getWeeklyPage(path));
+    if (page === null) {
+      throw FlixPatrol.noWeeklyIndexFor('amazon-prime');
+    }
+    logger.info(`Amazon Prime weekly lists read ${page.path}, the latest week Amazon published`);
+    this.amazonWeeklyPage = page;
+    return page;
+  }
+
   public async getWeekly(type: FlixPatrolType, config: FlixPatrolWeekly): Promise<MediaItem[]> {
     const indexHtml = await this.getWeeklyIndexPage();
-    let html = indexHtml;
-    let path = WEEKLY_INDEX_PATH;
+    let page: WeeklyPage = { path: WEEKLY_INDEX_PATH, html: indexHtml };
 
     if (config.location !== 'world') {
       const week = parseWeeklyWeekIndex(config.platform, indexHtml);
       if (week === null) {
-        // Not a fetch failure: the platform is simply absent from the /hours/ index this
-        // week, so it is a dead-path skip like any other rather than a fatal error.
-        const deadPath = `/hours/${config.platform}/`;
-        throw new FlixPatrolPageNotFoundError(
-          deadPath,
-          `FlixPatrol lists no weekly page for ${config.platform} — treating ${deadPath} as dead`,
-        );
+        throw FlixPatrol.noWeeklyIndexFor(config.platform);
       }
-      path = buildWeeklyCountryPath(config.platform, week, config.location);
-      const countryHtml = await this.getFlixPatrolHTMLPage(path);
-      if (countryHtml === null) {
-        throw new FlixPatrolError(`Unable to get FlixPatrol weekly page ${path}`);
-      }
-      FlixPatrol.assertPageExists(countryHtml, path);
-      html = countryHtml;
+      const path = buildWeeklyCountryPath(config.platform, week, config.location);
+      page = { path, html: await this.getWeeklyPage(path) };
+    } else if (config.platform === 'amazon-prime') {
+      page = await this.getAmazonWeeklyPage(indexHtml);
     }
+    const { path, html } = page;
 
     const results: FlixPatrolMatchResult[] = [];
     for (const heading of weeklyHeadings(config, type)) {

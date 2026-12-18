@@ -2466,6 +2466,98 @@ describe('FlixPatrol', () => {
         path: '/hours/netflix/',
       });
     });
+
+    describe('Amazon Prime worldwide', () => {
+      const amazonConfig: FlixPatrolWeekly = { ...weeklyConfig, platform: 'amazon-prime', language: 'all', limit: 20 };
+
+      // /hours/ as served on 2026-12-17: Netflix sections only, Amazon reachable through its menu link.
+      const indexHtml = `
+        <h2>Netflix TOP 10 Movies (in English)</h2>
+        <table><tr><td><a href="/title/netflix-one">Netflix One</a></td></tr></table>
+        <a href="/hours/amazon-prime/2026-050/">Amazon Prime</a>
+      `;
+      const unpublishedWeekHtml = `
+        <p>Amazon Prime hasn't published data for this week.</p>
+        <p>See the most recent data we have: <a href="/hours/amazon-prime/2026-047/">Week 47</a>,
+        <a href="/hours/amazon-prime/2026-046/">Week 46</a> and <a href="/hours/amazon-prime/2026-045/">Week 45</a>.</p>
+      `;
+      const section = (heading: string, prefix: string) => `
+        <h2>${heading} Official Rankings</h2>
+        <table>${Array.from({ length: 10 }, (_, i) => `<tr><td><a href="/title/${prefix}-${i}/rankings/">x</a></td></tr>`).join('')}</table>
+      `;
+      const publishedWeekHtml =
+        section('Amazon Prime TOP 10 Movies (in English)', 'movie-en') +
+        section('Amazon Prime TOP 10 Movies (in Not English)', 'movie-xx') +
+        section('Amazon Prime TOP 10 TV Shows (in English)', 'show-en') +
+        section('Amazon Prime TOP 10 TV Shows (in Not English)', 'show-xx');
+
+      const serve = (pages: Record<string, string>) =>
+        getPageSpy.mockImplementation(async (path: string) => pages[path] ?? weeklyDetailPage(path));
+
+      it('reads the latest week Amazon published when its indexed week is empty', async () => {
+        serve({
+          [WEEKLY_INDEX_PATH]: indexHtml,
+          '/hours/amazon-prime/2026-050/': unpublishedWeekHtml,
+          '/hours/amazon-prime/2026-047/': publishedWeekHtml,
+        });
+
+        const movies = await flixpatrol.getWeekly('Movies', amazonConfig);
+        const shows = await flixpatrol.getWeekly('TV Shows', amazonConfig);
+
+        expect(movies).toHaveLength(20);
+        expect(movies[0].title).toBe('/title/movie-en-0/');
+        expect(movies[10].title).toBe('/title/movie-xx-0/');
+        expect(shows).toHaveLength(20);
+        expect(warnSpy).not.toHaveBeenCalled();
+        const listingFetches = getPageSpy.mock.calls.map(([path]) => path).filter((p) => !p.startsWith('/title/'));
+        expect(listingFetches).toEqual([
+          WEEKLY_INDEX_PATH,
+          '/hours/amazon-prime/2026-050/',
+          '/hours/amazon-prime/2026-047/',
+        ]);
+      });
+
+      it('warns naming the week it read when that week has no section', async () => {
+        serve({
+          [WEEKLY_INDEX_PATH]: indexHtml,
+          '/hours/amazon-prime/2026-050/': unpublishedWeekHtml,
+          '/hours/amazon-prime/2026-047/': '<div>reworded</div>',
+        });
+
+        const items = await flixpatrol.getWeekly('Movies', amazonConfig);
+
+        expect(items).toEqual([]);
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('/hours/amazon-prime/2026-047/'));
+      });
+
+      it('throws a dead-path error when the index lists no Amazon week', async () => {
+        serve({ [WEEKLY_INDEX_PATH]: '<h2>Netflix TOP 10 Movies (in English)</h2>' });
+
+        await expect(flixpatrol.getWeekly('Movies', amazonConfig)).rejects.toMatchObject({
+          name: 'FlixPatrolPageNotFoundError',
+          path: '/hours/amazon-prime/',
+        });
+      });
+
+      it('throws a dead-path error naming the week page FlixPatrol does not serve', async () => {
+        serve({
+          [WEEKLY_INDEX_PATH]: indexHtml,
+          '/hours/amazon-prime/2026-050/': unpublishedWeekHtml,
+          '/hours/amazon-prime/2026-047/': '<title>Page Not Found • FlixPatrol</title>',
+        });
+
+        await expect(flixpatrol.getWeekly('Movies', amazonConfig)).rejects.toMatchObject({
+          name: 'FlixPatrolPageNotFoundError',
+          path: '/hours/amazon-prime/2026-047/',
+        });
+      });
+
+      it('throws when a week page cannot be fetched', async () => {
+        getPageSpy.mockImplementation(async (path: string) => (path === WEEKLY_INDEX_PATH ? indexHtml : null));
+
+        await expect(flixpatrol.getWeekly('Movies', amazonConfig)).rejects.toThrow('/hours/amazon-prime/2026-050/');
+      });
+    });
   });
 });
 

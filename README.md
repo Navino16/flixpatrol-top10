@@ -556,6 +556,10 @@ platform's own official ranking, which carries no language split: a `language` s
 only warns, but the entry is **not** skipped — `language` is ignored and the list is still
 produced.
 
+A worldwide Amazon Prime list reflects the **latest week Amazon Prime has published**, usually
+two to three weeks back: Amazon publishes its weekly data late, and not every week. Netflix
+lists always reflect last week.
+
 Default list name: `{platform}-weekly-{language}` worldwide (the `-{language}` suffix is
 dropped for `all`), `{platform}-weekly-{location}` for a country entry.
 
