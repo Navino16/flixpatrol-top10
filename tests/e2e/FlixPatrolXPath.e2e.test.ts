@@ -210,7 +210,7 @@ interface MostWatchedPage {
   /**
    * Whether the `original: true` variant is guaranteed to be a strict, non-empty subset
    * on this page. The genre page was added to lock the URL segment order, not the
-   * `[.//svg]` predicate, and a narrow genre gives no guarantee both sides are non-empty.
+   * svg predicate, and a narrow genre gives no guarantee both sides are non-empty.
    */
   checkOriginalsSubset: boolean;
 }
@@ -757,7 +757,7 @@ describe.skipIf(!process.env.E2E_FLARESOLVERR_URL)('FlixPatrol XPath drift (E2E)
         const html = page(path);
         const all = matches(mostWatchedExpression(false), html);
         const originals = matches(mostWatchedExpression(true), html);
-        // The `[.//svg]` predicate is the whole point of `original: true`: empty means
+        // The svg predicate is the whole point of `original: true`: empty means
         // the badge moved out of the anchor, equal to `all` means it is a no-op.
         expect(originals.length).toBeGreaterThan(0);
         expect(originals.length).toBeLessThan(all.length);
