@@ -165,7 +165,8 @@ export function parsePopularPage(html: string): FlixPatrolMatchResult[] {
 /** The single expression a Most-watched page relies on, for each of its two modes. */
 export function mostWatchedExpression(originalsOnly: boolean): string {
   if (originalsOnly) {
-    return '//table[@class="card-table"]//a[@class="flex gap-2 group items-center"][.//svg]/@href';
+    // An inline <svg> lives in the SVG namespace, which a bare `svg` name test never matches.
+    return '//table[@class="card-table"]//a[@class="flex gap-2 group items-center"][.//*[local-name(.)="svg"]]/@href';
   }
   return '//table[@class="card-table"]//a[@class="flex gap-2 group items-center"]/@href';
 }

@@ -421,11 +421,15 @@ into a wrong list rather than an error.
 ```xpath
 //table[@class="card-table"]//a[@class="flex gap-2 group items-center"]/@href
 ```
-MostWatched with `original: true` adds an `[.//svg]` predicate — the badge FlixPatrol puts on
+MostWatched with `original: true` adds an svg predicate — the badge FlixPatrol puts on
 Netflix originals:
 ```xpath
-//table[@class="card-table"]//a[@class="flex gap-2 group items-center"][.//svg]/@href
+//table[@class="card-table"]//a[@class="flex gap-2 group items-center"][.//*[local-name(.)="svg"]]/@href
 ```
+It must stay `local-name(.)`: an inline `<svg>` is in the SVG namespace, and in an HTML document a
+bare `svg` name test only matches the HTML namespace. jsdom enforces that since 31.3.0, where
+`[.//svg]` silently matched nothing. The explicit `.` is deliberate: jsdom up to 31.2.0 crashes on
+`local-name()` without an argument.
 MostWatched is built from `buildMostWatchedPath` (`src/Flixpatrol/url.ts`) against the
 `/hours/netflix/{year}/world/...` family, not the dead `/most-watched/` URLs. FlixPatrol
 serves an invalid combination (a genre/country/type it does not track) as "Page Not Found"
